@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EARNVED</title>
+
+<script>
+var EV_ERR=[];
+addEventListener('error',function(e){var t=e.target;EV_ERR.push(t&&t.src?'Load fail: '+t.src.split('/').pop():e.message)},true);
+function evDiag(){var sdk=window.firebase?(firebase.auth&&firebase.firestore?'OK':'adhoori'):'load nahi hui';return 'Firebase connect nahi hua.\nKhola: '+location.protocol+'\nInternet: '+(navigator.onLine?'on':'off')+'\nLibrary: '+sdk+(EV_ERR.length?'\nError: '+EV_ERR.slice(0,3).join(' | '):'')}
+</script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+
+<style>
+:root{--bg:#070d19;--panel:#111f34;--green:#35d6a0;--muted:#9aabc2;--line:#30435e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#070d19;color:white;font-family:Arial,sans-serif}
+body{padding-bottom:calc(120px + env(safe-area-inset-bottom));overflow-x:hidden}
+button{border:1px solid #58edc0;border-radius:13px;padding:13px;background:linear-gradient(145deg,#55efbb,#20a97d);color:#061b14;font-weight:bold;cursor:pointer;box-shadow:0 6px 0 #12694d,0 12px 22px #0007}
+button:active{transform:translateY(3px) scale(.98)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:linear-gradient(145deg,#344e70,#1a2c45);color:white;border-color:#58789d;box-shadow:0 6px 0 #101c2d}
+.google{background:linear-gradient(145deg,#fff,#dce5f1);color:#182336;border-color:white;box-shadow:0 6px 0 #9ba9ba}
+.danger{background:linear-gradient(145deg,#ff7780,#c9344b);color:white;border-color:#ff9299;box-shadow:0 6px 0 #822333}
+.full{width:100%;margin-top:12px}
+header{height:67px;padding:8px 10px;background:#101c2eeb;backdrop-filter:blur(15px);display:flex;align-items:center;gap:7px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+body:not(.signed-in) header{display:none!important}
+.profile-trigger{display:flex;align-items:center;gap:7px;min-width:0;max-width:125px;cursor:pointer;flex-shrink:0}
+.avatar{width:36px;height:36px;flex-shrink:0;border-radius:50%;background:linear-gradient(145deg,#37577c,#14243a);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.header-username{font-size:12px;font-weight:bold;color:#fff;max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo{font-size:17px;font-weight:900;color:var(--green);letter-spacing:1px;flex:1}
+.top-btn{background:linear-gradient(145deg,#263e5d,#14243a);color:white;border:1px solid #405b7c;padding:9px 7px;font-size:11px;white-space:nowrap;box-shadow:0 4px 0 #0b1524}
+.menu{display:none;position:absolute;top:62px;left:8px;width:210px;background:#17263e;border:1px solid var(--line);border-radius:15px;padding:8px;box-shadow:0 15px 30px #000b;z-index:100}
+.menu button{width:100%;text-align:left;background:transparent;color:white;padding:12px;box-shadow:none;border:0}
+.page{display:none;max-width:700px;margin:auto}
+.card,.task,.game-card{background:linear-gradient(145deg,#1b304c,#0e1a2c);margin:14px;padding:18px;border-radius:18px;border:1px solid #354d6b;box-shadow:0 9px 0 #060d18,0 16px 25px #0006}
+p{color:var(--muted);line-height:1.5}
+input,textarea,select{width:100%;padding:14px;margin:8px 0;border:1px solid #405a7a;border-radius:12px;background:#0b1527;color:white;font-size:15px}
+textarea{min-height:80px}
+.link{text-align:center;color:var(--green);padding:13px;cursor:pointer}
+#auth{position:relative;width:100%;height:100dvh;min-height:0;background:#020711;overflow:hidden;isolation:isolate}
+.login-background{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#087b6655,transparent 45%),radial-gradient(ellipse at 10% 80%,#164a8b44,transparent 40%),linear-gradient(145deg,#02050d,#071526,#02050d)}
+.login-background:before{content:"";position:absolute;width:min(75vw,260px);height:min(75vw,260px);left:50%;top:35%;transform:translate(-50%,-50%);border:1px solid #35d6a055;border-radius:50%;box-shadow:0 0 60px #35d6a044,inset 0 0 50px #35d6a022;animation:circlePulse 4s ease-in-out infinite}
+.login-background:after{content:"";position:absolute;width:min(120vw,420px);height:min(120vw,420px);left:50%;top:35%;transform:translate(-50%,-50%);border:1px solid #428cff33;border-radius:50%;animation:circleRotate 18s linear infinite}
+.light-beam{position:absolute;width:150%;height:2px;top:40%;left:-25%;background:linear-gradient(90deg,transparent,#35d6a099,transparent);box-shadow:0 0 20px #35d6a066;transform:rotate(-30deg);animation:beamMove 5s ease-in-out infinite}
+.particles{position:absolute;inset:0;pointer-events:none}
+.particles i{position:absolute;width:4px;height:4px;border-radius:50%;background:#55efbb;box-shadow:0 0 15px 4px #35d6a088;animation:particleMove 7s linear infinite}
+.particles i:nth-child(1){left:10%;top:90%;animation-delay:-1s}
+.particles i:nth-child(2){left:25%;top:90%;animation-delay:-4s}
+.particles i:nth-child(3){left:45%;top:90%;animation-delay:-2s}
+.particles i:nth-child(4){left:70%;top:90%;animation-delay:-6s}
+.particles i:nth-child(5){left:88%;top:90%;animation-delay:-3s}
+.particles i:nth-child(6){left:60%;top:90%;animation-delay:-5s}
+.particles i:nth-child(7){left:35%;top:90%;animation-delay:-2.5s}
+.auth-box{width:100%;max-width:440px;height:100%;min-height:0;margin:auto;padding:12px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+.login-emblem{width:clamp(48px,11vh,80px);height:clamp(48px,11vh,80px);margin:5px auto 12px;border-radius:24px;border:1px solid #57eac0aa;background:linear-gradient(145deg,#173c48,#091323);display:flex;align-items:center;justify-content:center;box-shadow:0 0 35px #35d6a055,0 15px 35px #0009;animation:emblemFloat 3s ease-in-out infinite;flex-shrink:0}
+.login-emblem span{font-size:clamp(27px,6vh,40px);font-weight:900;color:var(--green);text-shadow:0 0 20px #35d6a0}
+.auth-logo{text-align:center;color:var(--green);font-size:clamp(24px,7vw,34px);font-weight:900;letter-spacing:5px;text-shadow:0 0 12px #35d6a0,0 0 35px #35d6a077;animation:logoFloat 2.5s ease-in-out infinite}
+.login-tagline{text-align:center;font-size:10px;letter-spacing:3px;color:#8ba8b9;margin:8px 0 14px}
+.auth-option,.auth-form-card{width:100%;margin:10px 0;padding:clamp(12px,2.5vh,20px);background:linear-gradient(145deg,#14253bea,#081322f5);backdrop-filter:blur(15px);border-color:#3b6b6a}
+.auth-option{text-align:center}
+.auth-option button{width:100%;margin-top:14px}
+.auth-option h2,.auth-form-card h2{font-size:clamp(17px,4.5vw,22px)}
+#message,#formMessage{font-size:13px;overflow-wrap:anywhere}
+#home{background:#000;min-height:100dvh;max-width:none;margin:0}
+.ad-space{margin:14px;min-height:100px;padding:15px;border:1px dashed #66809c;border-radius:13px;text-align:center;background:linear-gradient(145deg,#17263b,#0c1728);color:#a8bad0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:12px}
+.ad-space small{color:#71869e;font-size:9px;letter-spacing:2px}
+.ad-space strong{color:#a8bad0;font-size:12px;font-weight:normal}
+.promo-heading{margin:24px 16px 8px;font-size:19px;color:#fff}
+.promo-subtitle{margin:0 16px 14px;font-size:12px;color:#8fa5bd}
+.promo-card{margin:12px 14px;padding:17px;border-radius:17px;border:1px solid #385574;background:linear-gradient(135deg,#172c45,#0b1728);display:flex;align-items:center;gap:13px;box-shadow:0 7px 18px #0007;position:relative;overflow:hidden}
+.promo-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-35px;top:-45px;background:#35d6a011;pointer-events:none}
+.promo-icon{width:52px;height:52px;flex-shrink:0;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:27px;background:#ffffff12;border:1px solid #ffffff20}
+.promo-info{flex:1;min-width:0}
+.promo-info h3{font-size:15px;margin:0 0 5px}
+.promo-info p{font-size:11px;margin:0;line-height:1.4}
+.promo-card button{padding:9px 12px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
+.promo-note{margin:12px 15px 22px;font-size:10px;color:#71869e;text-align:center}
+.hero{margin:14px;padding:25px 20px;border-radius:20px;min-height:190px;background:linear-gradient(90deg,#061321ed,#102a43aa),url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1000");background-size:cover;background-position:center;border:1px solid #45617d}
+.coin-number{font-size:32px;color:var(--green);font-weight:bold;text-shadow:0 0 15px #35d6a088}
+.section-title{margin:22px 16px 8px;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin:14px}
+.feature{background:linear-gradient(145deg,#253e5d,#101d30);padding:18px;border-radius:17px;border:1px solid #476282;min-height:110px;cursor:pointer}
+.feature span{font-size:30px;display:inline-block}
+.feature strong{display:block;margin-top:9px}
+.banner{margin:14px;border-radius:18px;min-height:155px;padding:18px;display:flex;align-items:end;background-size:cover;background-position:center;border:1px solid #506c8d}
+.bgmi{background-image:linear-gradient(0deg,#07111fee,transparent),url("https://images.unsplash.com/photo-1511512578047-dfb367046420?w=900")}
+.freefire{background-image:linear-gradient(0deg,#07111fee,transparent),url("https://images.unsplash.com/photo-1547394765-185e1e68f34e?w=900")}
+.notice{background:#382f1c;padding:12px;border-radius:10px;color:#f4d58b;font-size:12px}
+.stat{background:#0c182a;padding:15px;border-radius:12px;margin:8px 0}
+.stat strong{font-size:25px;color:var(--green)}
+.tag{color:var(--green);font-size:12px}
+.shop-item{background:linear-gradient(145deg,#1b304c,#0e1a2c);border:1px solid var(--line);padding:17px;border-radius:15px;margin:12px 14px}
+.shop-icon{font-size:38px}
+hr{border:0;border-top:1px solid #34445e;margin:20px 0}
+.profile-photo-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:18px 0}
+.profile-photo{width:105px;height:105px;border-radius:50%;border:3px solid var(--green);background:#14243a;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:48px;box-shadow:0 0 22px #35d6a044}
+.profile-photo img{width:100%;height:100%;object-fit:cover}
+.photo-help{font-size:11px;color:var(--muted);text-align:center}
+.photo-picker-wrap{position:relative;display:inline-block;min-width:150px}
+.photo-picker{display:block;text-align:center;cursor:pointer;border:1px solid #58789d;border-radius:13px;padding:13px;background:linear-gradient(145deg,#344e70,#1a2c45);color:white;font-weight:bold;box-shadow:0 6px 0 #101c2d}
+.photo-picker-wrap input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+.profile-label{display:block;margin-top:16px;color:#b9cce0;font-size:13px}
+.support-info{margin-top:18px;padding:18px;background:linear-gradient(145deg,#1b304c,#0e1a2c);border:1px solid #354d6b;border-radius:16px}
+.support-info h3{font-size:17px;margin:0 0 12px;color:#fff}
+.support-info p{font-size:13px;margin:12px 0}
+.support-info a{color:var(--green);text-decoration:underline;overflow-wrap:anywhere}
+.support-btn{display:block;width:100%;margin:12px 0;text-align:center;text-decoration:none;border:1px solid #58edc0;border-radius:13px;padding:13px;background:linear-gradient(145deg,#55efbb,#20a97d);color:#061b14;font-weight:bold;box-shadow:0 5px 0 #12694d}
+nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:calc(68px + env(safe-area-inset-bottom));background:#101d31f5;backdrop-filter:blur(15px);display:none;justify-content:space-around;align-items:center;padding:7px 3px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:99999!important}
+nav button{background:linear-gradient(145deg,#203653,#101d30);color:#aabbd0;font-size:11px;padding:8px 12px;min-width:65px;border:1px solid #354e6c;box-shadow:0 4px 0 #07101b}
+nav button.active{color:var(--green);border-color:var(--green);box-shadow:0 0 15px #35d6a044,0 4px 0 #12694d;transform:translateY(-4px)}
+#splash{position:fixed;inset:0;background:#07111f;z-index:100000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.splash-bg{display:none!important}
+.splash-content{position:relative;text-align:center;animation:none!important}
+.splash-img,.splash-img:after{animation:none!important}
+@keyframes splash3d{0%,100%{transform:perspective(500px) rotateY(-8deg) translateY(0)}50%{transform:perspective(500px) rotateY(8deg) translateY(-10px)}}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes bgZoom{to{transform:scale(1.12)}}
+@keyframes loading{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
+@keyframes circlePulse{0%,100%{transform:translate(-50%,-50%) scale(.9);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.15);opacity:1}}
+@keyframes circleRotate{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes beamMove{0%,100%{top:25%;opacity:.2}50%{top:75%;opacity:1}}
+@keyframes particleMove{0%{transform:translateY(0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translateY(-100vh) scale(1.4);opacity:0}}
+@keyframes emblemFloat{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-9px) rotateY(8deg)}}
+@media(max-width:380px){.logo{font-size:14px}.top-btn{font-size:10px;padding:8px 5px}header{gap:5px}.profile-trigger{max-width:100px}.header-username{max-width:52px}nav button{min-width:55px;padding:7px}.promo-card{padding:13px;gap:9px}.promo-icon{width:44px;height:44px;font-size:23px}.promo-card button{padding:8px}}
+@media(max-height:560px){.auth-box{padding:5px}.login-emblem{width:36px;height:36px;margin:2px auto}.login-emblem span{font-size:22px}.auth-logo{font-size:23px}.login-tagline{margin:2px}.auth-option,.auth-form-card{padding:7px;margin:3px 0}.auth-option button{margin-top:6px;padding:8px}.auth-option p{margin:4px}.auth-form-card input{padding:7px;margin:3px 0}.auth-form-card .link,.auth-option .link{padding:5px}.auth-option h2,.auth-form-card h2{margin:5px 0}}
+@media(max-height:430px){.login-emblem{display:none}.auth-logo{font-size:20px}.login-tagline{font-size:8px;margin:2px}.auth-option,.auth-form-card{padding:5px;margin:2px 0}.auth-option button{padding:7px;margin-top:5px}.auth-option .link{padding:4px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+body:not(.signed-in){height:100dvh;overflow:hidden;padding-bottom:0}
+body:not(.signed-in) #auth{height:100dvh;min-height:100dvh;overflow:hidden}
+body:not(.signed-in) nav{display:none!important}
+body.signed-in{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(125px + env(safe-area-inset-bottom))}
+body.signed-in .page{padding-bottom:20px}
+
+/* Profile and daily reward screens inspired by the supplied references */
+.profile-page{background:#100e17;min-height:100dvh;padding:10px 0 30px;color:#f6f3fb}
+.profile-page .profile-section-title{margin:25px 20px 12px;font-size:19px;font-weight:700;color:#f7f5fa}
+.profile-list{margin:0 14px 18px;background:#1d1a24;border:1px solid #292531;border-radius:23px;overflow:hidden}
+.profile-row{display:flex;align-items:center;gap:14px;width:100%;min-height:74px;padding:13px 18px;border:0;border-bottom:1px solid #2a2631;border-radius:0;background:transparent;color:#f5f2f8;box-shadow:none;text-align:left;font-size:15px;font-weight:500}
+.profile-row:last-child{border-bottom:0}.profile-row:active{transform:none;background:#282330}.profile-row .pr-icon{width:43px;height:43px;flex:0 0 43px;border-radius:14px;background:#2c2933;display:grid;place-items:center;font-size:21px}.profile-row .pr-name{flex:1}.profile-row .pr-arrow{color:#898293;font-size:25px}.profile-row.logout{color:#ee6570}.profile-row.logout .pr-icon{color:#ee6570}
+.profile-head{display:flex;align-items:center;gap:14px;padding:14px 20px 8px}.profile-head button{background:transparent;border:0;box-shadow:none;color:white;padding:8px;font-size:22px}.profile-head h2{font-size:24px;margin:0;font-weight:600;flex:1}
+.profile-user{margin:12px 14px;padding:16px;background:#1d1a24;border:1px solid #292531;border-radius:20px;display:flex;align-items:center;gap:13px}.profile-user .profile-photo{width:58px;height:58px;margin:0;font-size:26px;border:2px solid #8650ee;box-shadow:none}.profile-user-info{min-width:0;flex:1}.profile-user-info b{display:block;overflow-wrap:anywhere}.profile-user-info small{color:#a9a2b2}
+.daily-page{background:#000;min-height:100dvh;padding:0 0 28px;color:#f5f3fa}.daily-head{height:65px;background:#141318;display:flex;align-items:center;padding:0 18px;gap:12px}.daily-head button{background:transparent;color:#fff;border:0;box-shadow:none;padding:8px;font-size:22px}.daily-head h2{font-size:19px;margin:0;flex:1}.daily-streak{text-align:center;padding:20px 15px 8px}.daily-streak h2{margin:0 0 10px;font-size:26px}.daily-streak p{margin:0;color:#b8b4bf}.streak-track{display:grid;grid-template-columns:repeat(7,1fr);gap:0;margin:28px 15px 12px;position:relative}.streak-track:before{content:"";height:7px;background:#45404f;position:absolute;top:14px;left:7%;right:7%;border-radius:8px}.streak-day{position:relative;text-align:center;font-size:13px;color:#ddd9e4}.streak-dot{width:20px;height:20px;margin:7px auto 12px;border-radius:50%;background:#fff;border:2px solid #fff;position:relative;z-index:1}.streak-day.done .streak-dot{background:#8a4cf2;border-color:#c4a4ff;box-shadow:0 0 13px #8a4cf288}.streak-day.today .streak-dot{background:#f3b24c;border-color:#ffe0a4}.streak-gift{height:30px;font-size:19px;margin-bottom:5px}.daily-divider{height:1px;background:#45414a;margin:15px 20px 28px}.daily-label{margin:0 22px 12px;font-size:17px}.daily-reward-card{margin:0 16px 14px;padding:18px 15px;border-radius:19px;background:#171619;display:flex;align-items:center;gap:14px;min-height:105px}.daily-gem{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;font-size:38px}.daily-reward-copy{flex:1;min-width:0}.daily-reward-copy small{color:#a9a4ad;font-size:13px}.daily-reward-copy b{display:block;font-size:19px;margin-top:5px}.daily-reward-card button{background:linear-gradient(120deg,#8845f2,#6c39e9);color:#fff;border:0;box-shadow:none;padding:13px 17px;white-space:nowrap}.daily-reward-card button:disabled{background:#34313b;color:#aaa;opacity:1}.daily-note{margin:8px 22px 20px;font-size:12px;color:#a9a4ad}.daily-win{margin:24px 16px 0;width:calc(100% - 32px);background:linear-gradient(120deg,#8845f2,#6c39e9);color:#fff;border:0;box-shadow:none;font-size:17px}
+.profile-page .card{background:#1d1a24;border-color:#292531;box-shadow:none}.profile-page input{background:#121018;border-color:#393342}.daily-page .notice{background:#211c2a;color:#c9b9e9}
+@media(max-width:370px){.profile-row{padding:12px;gap:10px}.daily-reward-card{gap:8px;padding:13px}.daily-reward-card button{padding:11px;font-size:12px}.daily-reward-copy b{font-size:16px}.daily-gem{width:48px;flex-basis:48px}}
+
+
+/* Rooter-inspired EARNVED Tasks screen */
+.ev-tasks-page{background:#08090d;min-height:100dvh;padding:0 0 24px;color:#f5f5f7;max-width:700px}
+.ev-task-top{height:64px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;background:#101116;border-bottom:1px solid #24252b}
+.ev-task-brand{font-size:20px;font-weight:950;letter-spacing:1.3px}.ev-task-brand span{color:#ffb52d}.ev-task-sub{font-size:8px;letter-spacing:1.7px;color:#9a9ba5;margin-top:3px}
+.ev-task-balance{display:flex;align-items:center;gap:5px;background:#1269ce;border:1px solid #328bff;border-radius:18px;padding:6px 10px;color:white;font-size:12px;cursor:pointer}.ev-task-balance small{font-size:8px;color:#d8eaff}
+.ev-task-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:14px 12px 8px}
+.ev-task-shortcuts button{background:#1a1b20;border:1px solid #2c2d34;box-shadow:none;color:#fff;border-radius:13px;padding:12px 5px;display:flex;align-items:center;flex-direction:column;gap:5px;min-width:0}.ev-task-shortcuts button span{font-size:23px}.ev-task-shortcuts button b{font-size:11px}.ev-task-shortcuts button small{font-size:9px;color:#9b9ca5;font-weight:400}
+.ev-jackpot-head{margin:15px 13px 10px;display:flex;align-items:center;justify-content:space-between}.ev-jackpot-title{font-size:15px;font-weight:900;color:#ffc43d;letter-spacing:1px}.ev-jackpot-title b{display:block;font-size:29px;line-height:1.05;color:#fff;text-shadow:2px 2px #9a4b0a}.ev-jackpot-head p{font-size:10px;margin:5px 0 0;color:#a7a8b0}.ev-double{background:linear-gradient(135deg,#8248f5,#4a24a9);padding:9px 13px;border-radius:12px;font-size:9px;text-align:center;transform:rotate(-3deg);box-shadow:0 4px 12px #5426a955}.ev-double b{font-size:13px}
+.ev-task-list{padding:0 10px;display:grid;gap:9px}.ev-task-card{min-height:82px;padding:11px;background:#1b1c21;border:1px solid #292a31;border-radius:13px;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px}.ev-task-icon{height:40px;width:40px;border-radius:12px;background:#122b43;display:grid;place-items:center;font-size:22px;border:1px solid #214b6d}.ev-task-info{min-width:0}.ev-task-info h3{font-size:12px;margin:0 0 4px;color:#f6f6f8}.ev-task-info p{font-size:9px;line-height:1.35;margin:0;color:#a4a5ae;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ev-task-reward{font-size:10px;color:#ffbd37;font-weight:800;margin-top:5px}.ev-task-action{background:linear-gradient(135deg,#268fff,#0960d0);border:0;border-radius:18px;color:#fff;padding:9px 13px;box-shadow:0 3px 0 #06418d;font-size:10px;white-space:nowrap}.ev-task-loading,.ev-task-empty{padding:22px 14px;text-align:center;color:#a4a5ae;background:#1b1c21;border-radius:13px;font-size:12px}.ev-task-more{margin:12px 10px 0;width:calc(100% - 20px);background:linear-gradient(90deg,#0876e9,#319aff);color:white;border:0;box-shadow:0 4px 0 #064b9b;border-radius:9px;padding:11px;font-size:12px}
+.ev-pending-card{margin:14px 10px 22px;background:#1c1d22;border:1px solid #303139;border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}.ev-pending-coin{font-size:25px}.ev-pending-card div{flex:1;min-width:0}.ev-pending-card b{font-size:11px}.ev-pending-card small{display:block;color:#a5a6ae;font-size:9px;margin-top:4px}.ev-pending-card>span:last-child{font-size:24px;color:#a5a6ae}
+.ev-task-section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 13px 10px}.ev-task-section-title>span{font-size:17px;font-weight:900;color:#28c9ff;text-shadow:1px 1px #1756a5}.ev-task-section-title>span b{color:#fff}.ev-task-section-title small{font-size:9px;color:#9b9ca5}.ev-offer-note{margin:0 10px;padding:17px;border-radius:12px;background:#1b1c21;color:#a5a6ae;font-size:11px;line-height:1.5;text-align:center}.ev-gaming-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 10px}.ev-gaming-strip>div{background:#1b1c21;border:1px solid #2d2e35;border-radius:12px;padding:12px 7px;display:flex;align-items:center;flex-direction:column;gap:5px;cursor:pointer}.ev-gaming-strip span{font-size:26px}.ev-gaming-strip b{font-size:11px}.ev-gaming-strip small{font-size:8px;color:#a4a5ae;text-align:center}
+@media(max-width:360px){.ev-task-card{grid-template-columns:36px minmax(0,1fr) auto;gap:7px;padding:9px}.ev-task-icon{width:35px;height:35px}.ev-task-action{padding:8px 9px;font-size:9px}.ev-jackpot-title b{font-size:25px}}
+
+
+.feature-panel{margin:14px;padding:16px;border:1px solid #385574;border-radius:16px;background:linear-gradient(145deg,#172c45,#0b1728)}.feature-panel h3{margin:0 0 10px}.small-muted{font-size:12px;color:#9aabc2}.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row-actions button{flex:1;min-width:100px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#243d5a;color:#9cebd0;font-size:11px}.item-line{padding:12px;margin:8px 0;border:1px solid #344d6b;border-radius:12px;background:#0d1a2c}.item-line p{margin:6px 0}.green-text{color:#35d6a0}
+
+/* EARNVED Shop catalogue */
+#earnved-shop{padding:12px;background:#0f1b2d;color:#f3f6fb;font-family:system-ui,sans-serif;border-radius:16px}
+#earnved-shop *{box-sizing:border-box}
+#ev-shop-q{width:100%;padding:12px;border:0;border-radius:12px;background:#1c2d47;color:#fff;outline:none}
+#ev-shop-q::placeholder{color:#aabbd0}
+#ev-shop-banner{margin:12px 0;padding:28px 18px;border-radius:18px;background:#ffb020;color:#1a1200;font-size:20px;font-weight:800}
+#ev-shop-cats{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:3px}
+#earnved-shop button{border:0;border-radius:12px;padding:10px 14px;background:#1c2d47;color:#fff;cursor:pointer;white-space:nowrap}
+#earnved-shop button.on,#earnved-shop .ev-buy{background:#ffb020;color:#1a1200;font-weight:700}
+#ev-shop-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ev-shop-card{min-width:0;background:#1c2d47;border-radius:14px;padding:8px;overflow:hidden}
+.ev-shop-art{height:100px;border-radius:10px;display:grid;place-items:center;font-size:40px}
+.ev-shop-card p{font-size:13px;margin:7px 0;min-height:34px}
+.ev-shop-card s{opacity:.5;font-size:12px}
+.ev-shop-card small{display:block;color:#ffb020;margin:4px 0 8px}
+#earnved-shop .ev-buy{width:100%;font-size:12px;padding:10px 5px}
+.ev-shop-note{font-size:11px;color:#aabbd0;margin:12px 2px 2px}
+@media(max-width:350px){#ev-shop-list{grid-template-columns:1fr}.ev-shop-art{height:115px}}
+
+/* EARNVED logo animation */
+.ev-logo{position:relative;margin:0 auto;border-radius:18%;overflow:hidden;flex-shrink:0;animation:evIn 1s cubic-bezier(.2,1.4,.4,1) both,evFloat 3s 1s ease-in-out infinite,evGlow 2s 1s ease-in-out infinite}
+.ev-logo img{display:block;width:100%;height:100%;object-fit:cover}
+.ev-logo:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:35%;background:linear-gradient(90deg,transparent,#ffffffaa,transparent);transform:translateX(-200%) skewX(-20deg);animation:evShine 2.8s 1s ease-in-out infinite;pointer-events:none}
+.splash-img{width:min(70vw,300px,45vh);height:min(70vw,300px,45vh)}
+.auth-img{width:min(48vw,190px,24vh);height:min(48vw,190px,24vh);margin-bottom:12px}
+@keyframes evIn{from{opacity:0;transform:scale(.2) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes evFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes evGlow{0%,100%{box-shadow:0 0 15px #39ff1455}50%{box-shadow:0 0 40px #39ff14cc}}
+@keyframes evShine{0%{transform:translateX(-200%) skewX(-20deg)}45%,100%{transform:translateX(400%) skewX(-20deg)}}
+@media(max-height:430px){.auth-img{width:60px;height:60px;margin-bottom:4px}}
+
+
+/* Premium social/profile promotion cards */
+.promo-profile-card{margin:14px;padding:19px 16px 16px;border:1px solid #385574;border-radius:25px;background:linear-gradient(145deg,#142139 0%,#101d32 100%);box-shadow:0 12px 28px #0007;overflow:hidden;position:relative;animation:promoRise .55s both}
+.promo-profile-card:nth-of-type(2){animation-delay:.06s}.promo-profile-card:nth-of-type(3){animation-delay:.12s}.promo-profile-card:nth-of-type(4){animation-delay:.18s}
+.promo-profile-card:after{content:"";position:absolute;inset:auto -50px -75px auto;width:180px;height:180px;border-radius:50%;background:#35d6a00c;pointer-events:none}
+.promo-platform{font-size:clamp(17px,4.5vw,22px);font-weight:850;letter-spacing:4px;color:#35d6a0;margin:0 0 20px}
+.promo-profile-head{display:flex;align-items:center;gap:14px;min-width:0}
+.promo-avatar{width:82px;height:82px;flex:0 0 82px;border-radius:50%;border:5px solid #35d6a0;display:grid;place-items:center;color:#fff;font-size:43px;font-weight:500;background:linear-gradient(145deg,#172d48,#0d192b);box-shadow:0 0 0 3px #35d6a014}
+.promo-account{min-width:0}.promo-account h3{font-size:clamp(22px,6vw,29px);line-height:1.1;margin:0 0 7px;color:#f7fbff;font-weight:800;overflow-wrap:anywhere}.promo-account p{font-size:clamp(15px,4vw,19px);margin:0;color:#9aacc2;overflow-wrap:anywhere}
+.promo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:25px 0 22px;text-align:center}.promo-stats div{display:flex;flex-direction:column;gap:5px;min-width:0}.promo-stats b{font-size:22px;color:#f5f8fc;font-weight:650}.promo-stats span{font-size:clamp(11px,3vw,14px);color:#9aacc2;overflow-wrap:anywhere}
+.promo-cta{display:block;width:100%;min-height:58px;border-radius:17px!important;background:linear-gradient(100deg,#35d6a0,#2dcf9e)!important;color:#061b19!important;font-size:clamp(15px,4vw,19px)!important;font-weight:800!important;box-shadow:0 7px 18px #35d6a022;position:relative;z-index:1;transition:transform .2s,filter .2s}.promo-cta:active{transform:scale(.985)}.promo-ad-slot{margin-top:22px}
+@keyframes promoRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:380px){.promo-profile-card{padding:16px 13px;border-radius:21px}.promo-avatar{width:68px;height:68px;flex-basis:68px;font-size:36px}.promo-platform{letter-spacing:3px}.promo-stats{margin:21px 0 18px}.promo-stats b{font-size:19px}.promo-cta{min-height:52px}}
+@media(prefers-reduced-motion:reduce){.promo-profile-card{animation:none}}
+
+
+/* Platform-specific promotion previews */
+.promo-native{margin:15px;padding:17px;border:1px solid #34445c;border-radius:22px;background:#111d31;color:#f7f9fc;box-shadow:0 12px 28px #0006;overflow:hidden;animation:promoRise .5s both}
+.promo-native h3{margin:0 0 4px;font-size:21px;color:#f7f9fc}.promo-native p{margin:0;color:#a9b6c8}.native-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.native-brand{font-weight:850;font-size:19px;letter-spacing:.2px}.insta-brand{background:linear-gradient(90deg,#ffb84d,#ed4a86,#9b5de5);color:transparent;background-clip:text}.youtube-brand{color:#ff4242}.telegram-brand{color:#49a9ed}.app-brand{font-size:15px;color:#b9c9df}.native-dots{color:#aebbd0;letter-spacing:3px}.native-profile-row{display:flex;align-items:center;gap:15px}.native-avatar{width:78px;height:78px;flex:0 0 78px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:700;color:white;background:#1c2b43;border:3px solid #4bd9b0}.insta-avatar{background:linear-gradient(145deg,#25364f,#111b2c);border:4px solid #d85eaa}.youtube-avatar{border-color:#ff4444}.telegram-avatar{border-color:#49a9ed}.app-avatar{border-radius:20px;border:1px solid #5c8c75;background:linear-gradient(145deg,#35d6a0,#12664e)}.native-profile-name{min-width:0}.native-profile-name h3{font-size:clamp(20px,5vw,25px);overflow-wrap:anywhere}.native-profile-name p{font-size:13px;overflow-wrap:anywhere}.native-verified{display:inline-block;margin-top:5px;color:#8fb5d6;font-size:11px}.native-metrics,.app-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 13px;text-align:center}.native-metrics div,.app-metrics div{display:flex;flex-direction:column;gap:3px}.native-metrics b,.app-metrics b{font-size:19px}.native-metrics span,.app-metrics span{font-size:12px;color:#a8b7cb}.native-bio{font-size:13px;line-height:1.55;margin:12px 0 16px!important}.native-action{width:100%;min-height:48px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}.insta-action{background:linear-gradient(100deg,#d94b9b,#8c55db);color:white}.youtube-action{background:#f12e35;color:white}.telegram-action{background:#279bdc;color:white}.app-action{background:#35c98f;color:#071b15}.youtube-banner{height:92px;border-radius:13px;background:linear-gradient(110deg,#192c48,#235b65,#17344a);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:-2px 0 15px;letter-spacing:2px}.youtube-banner span{font-size:25px;font-weight:900}.youtube-banner small{font-size:9px;color:#b8d6d2;letter-spacing:3px}.youtube-native .native-profile-row{margin-bottom:12px}.telegram-profile{display:flex;align-items:center;gap:14px}.telegram-info{margin:17px 0;padding:13px;border-radius:12px;background:#172a40;display:flex;flex-direction:column;gap:5px}.telegram-info span{font-size:13px;color:#a9b9cc}.app-metrics{margin:18px 0 12px;padding:12px 0;border-top:1px solid #ffffff17;border-bottom:1px solid #ffffff17}@media(max-width:380px){.promo-native{padding:14px}.native-avatar{width:65px;height:65px;flex-basis:65px;font-size:30px}.native-profile-row{gap:11px}.native-profile-name h3{font-size:19px}}
+
+
+/* EARNVED reference-matched promotion and tournament UI */
+#evPromotionList{display:grid;gap:2px}.ev-promo-card{margin:14px;padding:17px;border:1px solid #34445c;border-radius:22px;background:#111d31;color:#f7f9fc;box-shadow:0 12px 28px #0006;overflow:hidden}.ev-promo-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;font-weight:850;font-size:19px}.ev-promo-instagram .ev-promo-top{background:linear-gradient(90deg,#ffb84d,#ed4a86,#9b5de5);background-clip:text;color:transparent}.ev-promo-youtube .ev-promo-top{color:#ff4b4b}.ev-promo-telegram .ev-promo-top{color:#49a9ed}.ev-promo-profile{display:flex;align-items:center;gap:14px}.ev-promo-avatar{width:82px;height:82px;flex:0 0 82px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#1c2b43;border:4px solid #d85eaa;font-size:31px;font-weight:800}.ev-promo-avatar img{width:100%;height:100%;object-fit:cover}.ev-promo-youtube .ev-promo-avatar{border-color:#ff4545}.ev-promo-telegram .ev-promo-avatar{border-color:#49a9ed}.ev-promo-app .ev-promo-avatar{border-radius:20px;border-color:#55dca9}.ev-promo-copy{min-width:0}.ev-promo-copy h3{font-size:clamp(20px,5vw,25px);margin:0 0 5px;overflow-wrap:anywhere}.ev-promo-copy p{font-size:13px;color:#a9b6c8;margin:0;overflow-wrap:anywhere}.ev-promo-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:22px 0 17px;text-align:center}.ev-promo-metrics b{display:block;font-size:21px;color:#fff}.ev-promo-metrics span{font-size:12px;color:#a8b7cb}.ev-promo-bio{font-size:14px;line-height:1.5;color:#e4eaf3;margin:10px 0 16px;white-space:pre-line}.ev-promo-button{width:100%;min-height:52px;border:0;border-radius:13px;background:#4c5df5;color:white;font-size:17px;font-weight:800}.ev-promo-youtube .ev-promo-button{background:#f12e35}.ev-promo-telegram .ev-promo-button{background:#279bdc}.ev-promo-app .ev-promo-button{background:#35c98f;color:#071b15}.ev-tournaments-page{padding-top:8px}.ev-tournament-head{margin:12px 14px 18px;padding:20px;border:1px solid #354b68;border-radius:22px;background:radial-gradient(circle at 85% 15%,#35516b 0,transparent 42%),linear-gradient(135deg,#172b45,#0b1424);position:relative;overflow:hidden}.ev-tournament-kicker{font-size:11px;letter-spacing:3px;color:#45ddbd;font-weight:900}.ev-tournament-head h2{font-size:26px;margin:8px 0 5px}.ev-tournament-head p{margin:0;color:#a9bad0}.ev-tournament-live{margin-top:16px;color:#ff666e;font-size:12px;font-weight:900;letter-spacing:1px}.ev-tournament-filters{display:flex;gap:8px;overflow-x:auto;padding:5px 14px 14px;scrollbar-width:none}.ev-tournament-filters button{white-space:nowrap;min-height:39px;padding:8px 14px;border-radius:22px;background:#172337;border:1px solid #34445c;color:#cbd5e2;box-shadow:none;font-size:13px}.ev-tournament-filters button.active{background:linear-gradient(100deg,#ff8b32,#35d6c5);color:#071923;border-color:#ffb45c}.ev-tournament-card{margin:10px 14px 16px;padding:12px;border:1px solid #34445c;border-radius:19px;background:linear-gradient(145deg,#19263a,#101a2b);box-shadow:0 10px 24px #0005;overflow:hidden}.ev-tournament-banner{height:145px;border-radius:13px;background:linear-gradient(120deg,#243d56,#a65c39 55%,#182b40);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:12px;margin-bottom:13px;position:relative}.ev-tournament-banner:after{content:"";position:absolute;inset:0;border-radius:13px;background:linear-gradient(0deg,#07111de8,transparent 75%)}.ev-tournament-banner strong{position:relative;z-index:1;font-size:11px;letter-spacing:1px;color:#ffca73}.ev-tournament-main{display:flex;gap:12px;align-items:flex-start}.ev-tournament-thumb{width:104px;height:112px;flex:0 0 104px;border-radius:12px;background:linear-gradient(145deg,#294c69,#a75c37);background-size:cover;background-position:center;display:grid;place-items:center;font-size:30px}.ev-tournament-info{flex:1;min-width:0}.ev-tournament-info h3{font-size:17px;line-height:1.25;margin:2px 0 7px}.ev-tournament-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.ev-tournament-tags span{font-size:10px;padding:4px 7px;border-radius:6px;background:#ffffff12;color:#b8c7da}.ev-tournament-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}.ev-tournament-stats span{display:block;font-size:10px;color:#91a3ba}.ev-tournament-stats b{display:block;font-size:14px;margin-top:4px;color:#f4f7fb}.ev-tournament-progress{height:8px;border-radius:8px;background:#27364a;overflow:hidden;margin:12px 0 7px}.ev-tournament-progress i{display:block;height:100%;background:linear-gradient(90deg,#ff9144,#36d9c9);border-radius:8px}.ev-tournament-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#aab8ca}.ev-tournament-bottom button{padding:10px 14px;min-height:40px;white-space:nowrap;background:linear-gradient(100deg,#ff8b32,#f5b344);border:0;color:#fff;box-shadow:0 5px 14px #f18b3233}.ev-tournament-footnote{margin:12px 16px 25px;color:#8395aa;font-size:11px;line-height:1.5}.ev-admin-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ev-promo-admin-row{padding:12px;margin:9px 0;border:1px solid #ffffff18;border-radius:13px;background:#0c1727}.ev-promo-admin-row p{font-size:12px;color:#9aabc2}.ev-tournament-card .notice{margin-top:12px}
+@media(max-width:380px){.ev-promo-card{padding:14px}.ev-promo-avatar{width:68px;height:68px;flex-basis:68px}.ev-tournament-thumb{width:88px;flex-basis:88px}.ev-tournament-stats b{font-size:12px}.ev-tournament-head h2{font-size:23px}}
+
+
+/* EARNVED premium CSS-only banners: no thumbnail/image assets */
+.page .card:first-child{position:relative;overflow:hidden}
+.page .card:first-child:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#36d6a5,#5b8cff,#c16bff,#36d6a5);background-size:220% 100%;animation:evShimmer 5s linear infinite;pointer-events:none}
+.ev-animated-hero{position:relative;overflow:hidden;border:1px solid #ffffff25;border-radius:22px;padding:20px;margin:12px 14px;background:radial-gradient(circle at 85% 10%,#3caa9b55,transparent 35%),linear-gradient(130deg,#142c43,#10172a 70%);box-shadow:0 14px 30px #0006;isolation:isolate}
+.ev-animated-hero:before{content:"";position:absolute;width:190px;height:190px;right:-65px;top:-90px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05;animation:evOrbit 12s linear infinite;z-index:-1}
+.ev-animated-hero:after{content:"";position:absolute;left:-30%;top:0;width:35%;height:100%;background:linear-gradient(90deg,transparent,#ffffff0b,transparent);transform:skewX(-18deg);animation:evSweep 6s ease-in-out infinite;pointer-events:none}
+.ev-animated-hero small{color:#55e3bd;letter-spacing:2px;font-weight:900;font-size:10px}.ev-animated-hero h2{margin:8px 0 5px;font-size:23px}.ev-animated-hero p{margin:0;color:#aebfd2;font-size:12px;line-height:1.5}
+@keyframes evShimmer{to{background-position:220% 0}}@keyframes evOrbit{to{transform:rotate(360deg)}}@keyframes evSweep{0%,35%{left:-40%}75%,100%{left:120%}}
+@media(prefers-reduced-motion:reduce){.ev-animated-hero:before,.ev-animated-hero:after,.page .card:first-child:before{animation:none}}
+/* Game-first shop cards and CSS-only promotional banners */
+#ev-shop-banner{display:none!important}
+#ev-shop-list{display:block!important}
+.ev-game-grid,.ev-voucher-grid{display:grid;grid-template-columns:1fr;gap:13px;margin:12px 0}
+.ev-game-tile{width:100%;min-height:142px;display:flex;align-items:center;gap:13px;text-align:left;white-space:normal!important;padding:18px!important;border:1px solid #ffffff2b!important;border-radius:20px!important;position:relative;overflow:hidden;box-shadow:0 10px 0 #050b14,0 18px 28px #0008!important;transition:transform .25s ease,filter .25s ease!important}
+.ev-game-tile:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff24;border-radius:50%;right:-65px;top:-65px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}
+.ev-game-tile:active{transform:translateY(4px) scale(.985)!important}.ev-game-tile:before{content:"";position:absolute;inset:-60% auto -60% -50%;width:35%;background:linear-gradient(90deg,transparent,#ffffff12,transparent);transform:skewX(-18deg);animation:evSweep 7s ease-in-out infinite;pointer-events:none}
+.ev-game-tile.bgmi{background:radial-gradient(circle at 85% 20%,#e5a34c66,transparent 35%),linear-gradient(130deg,#56351d,#17283b 70%)!important}
+.ev-game-tile.freefire{background:radial-gradient(circle at 85% 20%,#ffb12e77,transparent 35%),linear-gradient(130deg,#742b19,#251a32 75%)!important}
+.ev-tile-icon{width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#ffffff18;border:1px solid #ffffff35;font-size:35px;flex-shrink:0;box-shadow:inset 0 2px 10px #fff2}
+.ev-game-tile span:nth-child(2){display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.ev-game-tile b{font-size:17px;color:#fff}.ev-game-tile small{font-size:11px;color:#e5d9cf}
+.ev-game-tile strong{position:absolute;left:96px;bottom:15px;font-size:10px;color:#ffe2a6}
+.ev-game-banner{min-height:160px;border-radius:20px;padding:20px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;border:1px solid #ffffff35;box-shadow:0 12px 24px #0007;margin:2px 0 18px;animation:evBannerIn .45s ease both}
+.ev-game-banner:before{content:"";position:absolute;inset:-40% auto -40% -45%;width:35%;background:linear-gradient(90deg,transparent,#ffffff12,transparent);transform:skewX(-18deg);animation:evSweep 5.5s ease-in-out infinite;pointer-events:none}.ev-game-banner.bgmi{background:radial-gradient(circle at 80% 20%,#e9a24c77,transparent 36%),linear-gradient(125deg,#65401e,#1b3049 72%)}
+.ev-game-banner.freefire{background:radial-gradient(circle at 80% 20%,#ffb12e88,transparent 38%),linear-gradient(125deg,#8a321b,#271c37 72%)}
+.ev-banner-copy{position:relative;z-index:2}.ev-banner-copy small{font-size:9px;letter-spacing:2px;color:#ffe0a5}.ev-banner-copy h2{font-size:23px;margin:9px 0 4px;color:white}.ev-banner-copy p{font-size:12px;color:#f1e5d8;margin:0 0 13px}.ev-banner-copy span{font-size:9px;letter-spacing:1px;color:#fff;border:1px solid #ffffff55;padding:6px 9px;border-radius:20px}
+.ev-banner-symbol{font-size:66px;filter:drop-shadow(0 8px 10px #0009);animation:evFloat 3s ease-in-out infinite;z-index:1}
+.ev-banner-glow{position:absolute;width:150px;height:150px;border-radius:50%;right:25px;top:5px;background:#ffffff12;filter:blur(2px)}
+.ev-package-heading{display:flex;flex-direction:column;gap:5px;margin:10px 2px 12px}.ev-package-heading b{font-size:17px}.ev-package-heading small{font-size:11px;color:#aabbd0}
+.ev-package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ev-package-card{background:linear-gradient(145deg,#203653,#101d30);border:1px solid #ffffff20;border-radius:16px;padding:13px 10px;display:flex;align-items:center;flex-direction:column;text-align:center;gap:8px;box-shadow:0 7px 0 #070e19,0 12px 18px #0005;animation:evBannerIn .35s ease both}
+.ev-package-gem{font-size:28px}.ev-package-card b{font-size:15px}.ev-package-card small{font-size:10px;line-height:1.35;color:#aabbd0;min-height:28px}.ev-package-card .ev-buy{width:100%;white-space:normal!important;font-size:11px;padding:9px 5px!important}
+.ev-voucher-card{display:flex;align-items:center;gap:10px;padding:13px;border-radius:15px;background:linear-gradient(145deg,#1c304a,#101b2d);border:1px solid #ffffff1a}.ev-voucher-card span{font-size:28px}.ev-voucher-card b{font-size:12px;flex:1}.ev-voucher-card small{display:none}.ev-voucher-card em{font-size:10px;color:#f5c66e;font-style:normal}
+@keyframes evBannerIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes evFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+@media(min-width:520px){.ev-game-grid{grid-template-columns:1fr 1fr}.ev-package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.ev-game-banner,.ev-banner-symbol,.ev-package-card{animation:none!important}}
+
+</style>
+
+
+<meta name="theme-color" content="#080d18">
+<style id="earnved-premium-upgrade">
+:root{--bg:#080d18;--surface:#111a2b;--surface2:#17243a;--accent:#55e6b2;--accent2:#6da9ff;--muted:#9aaac0;--stroke:#283a54;--radius:22px}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{background:radial-gradient(ellipse at 50% -15%,#15314a 0%,#080d18 50%,#060a12 100%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.05px}
+button,input,textarea,select{font:inherit}button{transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;touch-action:manipulation}button:hover{filter:brightness(1.08)}button:focus-visible,[role=button]:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+header{height:72px;padding:10px 15px;background:#0b1424eF;border-bottom:1px solid #ffffff12;box-shadow:0 10px 35px #0003}
+.logo{font-size:19px;letter-spacing:2px;background:linear-gradient(90deg,#a5ffdf,#42d6a5 55%,#a3c9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.avatar{width:40px;height:40px;border-color:#57e6b5;box-shadow:0 0 0 4px #55e6b21c}
+.top-btn{border-radius:12px;background:#15243a;border-color:#304a69;box-shadow:none;padding:10px 11px}
+.menu{background:#101b2d;border-color:#ffffff20;backdrop-filter:blur(20px);border-radius:18px}
+.page{max-width:760px;min-height:calc(100dvh - 72px);animation:evPageIn .35s ease both}
+@keyframes evPageIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.card,.task,.game-card,.promo-card,.shop-item{border:1px solid #ffffff13;background:linear-gradient(145deg,#17263b,#0d1727);border-radius:var(--radius);box-shadow:0 14px 35px #0003}
+.card{padding:20px}
+p{color:#a8b7cb}
+input,textarea,select{background:#0b1423;border:1px solid #2a3d58;border-radius:14px;color:#f5f8ff;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:#55e6b2;box-shadow:0 0 0 3px #55e6b21c;outline:none}
+button{border-radius:14px;box-shadow:0 5px 18px #20b98525}
+.secondary,.top-btn{box-shadow:none}
+#home{background:transparent}
+#home .ad-space{margin-top:18px}
+.promo-heading,.section-title{letter-spacing:-.3px}
+.promo-card{transition:transform .25s,border-color .25s}
+.promo-card:hover{transform:translateY(-3px);border-color:#55e6b277}
+.feature{border:1px solid #ffffff15;border-radius:19px;background:linear-gradient(145deg,#1a2c45,#101a2b);transition:transform .2s,border-color .2s}
+.feature:active{transform:scale(.98)}
+.ev-task-card,.ev-shop-card,.item-line,.daily-reward-card{border:1px solid #ffffff12!important;box-shadow:0 10px 24px #0002;border-radius:19px!important}
+.ev-task-action,.ev-task-more{border-radius:12px}
+#earnved-shop{padding:12px 0}
+#ev-shop-banner{border-radius:20px!important;overflow:hidden}
+#ev-shop-cats button{border-radius:99px}
+#ev-shop-list{gap:12px}
+.daily-page{background:radial-gradient(ellipse at 50% 0%,#291a48,#08070c 45%);}
+.daily-head{background:#11101a;border-bottom:1px solid #ffffff12}
+.daily-reward-card{background:#171521}
+.profile-page{background:transparent}
+.profile-list,.profile-user{background:#121b2b;border-color:#ffffff13;border-radius:20px}
+.profile-row{transition:background .2s}
+.profile-row:hover{background:#ffffff08}
+.profile-row .pr-icon{background:#1e2b40}
+#admin .card{border-color:#7d6534;background:linear-gradient(145deg,#1c2635,#111927)}
+#admin h2{color:#ffd98a}
+#nav{height:calc(76px + env(safe-area-inset-bottom));padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0b1424ed;border-top:1px solid #ffffff16;backdrop-filter:blur(22px);box-shadow:0 -12px 35px #0004}
+#nav button{min-width:65px;min-height:48px;border:1px solid transparent;background:transparent;box-shadow:none;border-radius:14px;color:#9eacc0;font-size:11px}
+#nav button.active{background:#1a3040;color:#72efc2;border-color:#2b6658;box-shadow:inset 0 0 18px #55e6b20b;transform:translateY(-3px)}
+.ev-home-hero{margin:16px 14px 20px;padding:22px;border:1px solid #55e6b238;border-radius:24px;background:radial-gradient(circle at 90% 0%,#55e6b229,transparent 38%),linear-gradient(135deg,#142c3b,#101a2c 65%,#12172a);position:relative;overflow:hidden;box-shadow:0 18px 45px #0004}
+.ev-home-hero:after{content:"✦";position:absolute;right:18px;top:5px;font-size:90px;color:#ffffff08;transform:rotate(15deg)}
+.ev-home-eyebrow{font-size:10px;letter-spacing:2.5px;color:#8debc9;font-weight:800}
+.ev-home-hero h1{font-size:26px;line-height:1.15;margin:10px 0 8px;letter-spacing:-.8px}
+.ev-home-hero p{font-size:13px;margin:0 0 17px;max-width:280px}
+.ev-home-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}
+.ev-home-actions button{padding:11px 15px;font-size:12px}
+.ev-home-actions .ev-outline{background:#ffffff0b;color:#eaf4ff;border:1px solid #ffffff24;box-shadow:none}
+.ev-home-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 14px 20px}
+.ev-home-mini>div{padding:13px 10px;background:#121e30;border:1px solid #ffffff12;border-radius:16px;min-width:0}
+.ev-home-mini b{display:block;font-size:17px;color:#eaf8f2;overflow:hidden;text-overflow:ellipsis}
+.ev-home-mini small{font-size:10px;color:#92a5bc}
+.ev-section-kicker{margin:22px 16px 8px;font-size:10px;letter-spacing:2px;color:#7ee8c1;font-weight:800}
+.ev-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,15px);opacity:0;pointer-events:none;z-index:100001;background:#18283c;border:1px solid #ffffff24;color:#f3fff9;padding:12px 17px;border-radius:14px;box-shadow:0 15px 35px #0008;font-size:13px;max-width:calc(100vw - 30px);transition:opacity .25s,transform .25s}
+.ev-toast.show{opacity:1;transform:translate(-50%,0)}
+.ev-admin-safety{margin:12px 0;padding:12px;border:1px solid #b48b3b66;background:#7d5c1d20;border-radius:13px;color:#f6dca1;font-size:12px;line-height:1.5}
+@media(min-width:700px){#home .promo-card{max-width:700px}.ev-home-hero{padding:28px}.ev-home-hero h1{font-size:32px}.page:not(#home):not(#auth){padding-top:12px}}
+@media(max-width:390px){header{padding:8px;gap:5px}.logo{font-size:15px;letter-spacing:1px}.top-btn{font-size:10px;padding:8px 6px}.profile-trigger{max-width:92px}.ev-home-hero h1{font-size:23px}.ev-home-mini{gap:6px}.ev-home-mini>div{padding:11px 7px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+
+
+<style id="earnved-admin-3d-upgrade">
+/* Image-free, CSS-built 3D visual system */
+.hero{background:radial-gradient(circle at 85% 15%,#54e9bc35,transparent 28%),radial-gradient(circle at 12% 90%,#6da9ff35,transparent 35%),linear-gradient(135deg,#172f4b,#0b1728 58%,#172c3e)!important;position:relative;overflow:hidden;isolation:isolate}
+.hero:after{content:"E";position:absolute;right:18px;top:-20px;font-size:150px;font-weight:1000;color:#ffffff09;transform:rotate(-12deg);text-shadow:12px 15px 0 #0003;z-index:-1}
+.bgmi,.freefire{background-image:radial-gradient(circle at 80% 10%,#ffb15b44,transparent 32%),linear-gradient(135deg,#203d59,#111a2a 65%,#3b2a36)!important}
+.ev-tournament-banner{background-image:radial-gradient(circle at 78% 20%,#ffc56b55,transparent 30%),linear-gradient(135deg,#294b68,#18283e 60%,#563b35)!important}
+.ev-tournament-thumb{background-image:radial-gradient(circle at 30% 20%,#ffffff20,transparent 35%),linear-gradient(145deg,#315b78,#16243a 60%,#9b5b38)!important}
+#admin{padding:12px 0 35px}
+#admin .card{position:relative;overflow:hidden;padding:clamp(14px,3.5vw,24px);border:1px solid #e9bd6540;background:radial-gradient(ellipse at 100% 0%,#d9a44118,transparent 35%),linear-gradient(145deg,#17263a,#0b1422 70%);box-shadow:0 18px 45px #0007, inset 0 1px #ffffff0d}
+#admin .card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#d79b3d,#ffe2a0,#59dcb2,#6da9ff);opacity:.9}
+#admin h2{font-size:clamp(24px,6vw,32px);letter-spacing:-.8px;margin:7px 0 16px;text-shadow:0 5px 18px #0008}
+#admin h3{margin:22px 0 12px;padding:13px 14px;border-radius:14px;border:1px solid #ffffff12;background:linear-gradient(110deg,#ffffff0b,#ffffff02);font-size:16px;color:#eaf3ff;box-shadow:inset 0 1px #ffffff08}
+#admin hr{border:0;height:1px;background:linear-gradient(90deg,transparent,#d4aa5c55,#ffffff12,transparent);margin:22px 0}
+#admin input,#admin textarea,#admin select{min-height:48px;border-color:#405574;background:linear-gradient(145deg,#0c1728,#111f32);box-shadow:inset 0 2px 6px #0005}
+#admin textarea{min-height:90px}
+#admin button{min-height:43px;transition:transform .2s,filter .2s,box-shadow .2s}
+#admin button:active{transform:translateY(2px) scale(.985)}
+#admin .item-line,#admin .ev-promo-admin-row{position:relative;margin:11px 0;padding:15px;border:1px solid #ffffff17!important;border-radius:17px!important;background:linear-gradient(145deg,#1b3049,#101a2a)!important;box-shadow:0 9px 0 #080e18,0 14px 25px #0005!important;animation:evAdminRise .35s ease both}
+#admin .item-line b,#admin .ev-promo-admin-row b{display:block;color:#f2f7ff;font-size:14px;overflow-wrap:anywhere}
+#admin .item-line p,#admin .ev-promo-admin-row p{font-size:12px;overflow-wrap:anywhere}
+#admin .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#admin .row-actions button{flex:1 1 120px;padding:11px;font-size:12px}
+#admin .ev-admin-two{gap:8px}
+#evAdminHero{padding:17px;margin:0 0 18px;border-radius:19px;border:1px solid #e8bd6755;background:radial-gradient(circle at 90% 10%,#e9b34b30,transparent 30%),linear-gradient(135deg,#263c58,#111b2c 65%,#173c3a);box-shadow:0 12px 0 #080f1b,0 18px 30px #0006;transform-style:preserve-3d;animation:evAdminFloat 5s ease-in-out infinite}
+#evAdminHero .ev-admin-kicker{font-size:10px;letter-spacing:2.4px;color:#f3cb79;font-weight:900}
+#evAdminHero strong{display:block;font-size:22px;margin:6px 0 4px;color:#fff}
+#evAdminHero p{font-size:12px;margin:0;color:#aebfd2}
+#evAdminIdentity{margin-top:12px;padding:10px;border-radius:12px;background:#050c17a8;border:1px solid #ffffff13;overflow-wrap:anywhere;font-size:11px;color:#aebfd2}
+#evAdminIdentity b{color:#7ee9c2}
+#evAdminTools{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 12px;margin:0 0 12px;scrollbar-width:thin}
+#evAdminTools button{flex:0 0 auto;min-height:37px;padding:8px 12px;border-radius:99px;background:linear-gradient(145deg,#253c59,#142238);border:1px solid #526b88;color:#e9f4ff;font-size:11px;box-shadow:0 4px 0 #080f1b}
+#evAdminTools button:active{transform:translateY(2px)}
+#evAdminRefresh{width:100%;margin:10px 0 4px;background:linear-gradient(110deg,#f1c46d,#d99635);color:#241707;border-color:#ffe0a0;box-shadow:0 5px 0 #81551f,0 12px 22px #0005}
+#evAdminRefresh:disabled{opacity:.65}
+#adminMessage,#evPromoAdminMessage{padding:10px 12px;border-radius:12px;background:#55e6b20c;border:1px solid #55e6b222;min-height:18px;font-size:12px;overflow-wrap:anywhere}
+@keyframes evAdminRise{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes evAdminFloat{0%,100%{transform:perspective(900px) rotateX(0) translateY(0)}50%{transform:perspective(900px) rotateX(1deg) translateY(-3px)}}
+@media(max-width:390px){#admin .card{padding:13px}#admin .row-actions button{flex-basis:100%}#evAdminHero strong{font-size:20px}}
+@media(prefers-reduced-motion:reduce){#evAdminHero,#admin .item-line,#admin .ev-promo-admin-row{animation:none!important}}
+</style>
+
+</head>
+
+<body>
+
+<div id="splash" aria-label="EARNVED">
+ <div class="splash-content">
+  <div class="ev-logo splash-img"><img src="earnved-logo.png" alt="EARNVED"></div>
+ </div>
+</div>
+
+<header>
+ <div class="profile-trigger" role="button" tabindex="0" aria-label="Open Profile" onclick="showPage('profile')">
+  <div class="avatar" id="headerAvatar">👤</div>
+  <span class="header-username" id="headerUsername">Username</span>
+ </div>
+ <div class="logo">EARNVED ✦</div>
+ <button class="top-btn" onclick="showPage('rewards')">🎁 Rewards</button>
+ <button class="top-btn" onclick="showPage('wallet')">👛 Wallet</button>
+ <div id="profileMenu" class="menu">
+  <button onclick="showPage('profile')">👤 Profile</button>
+  <button onclick="showPage('mycoupons')">🎟️ My Coupons</button>
+  <button onclick="showPage('referral')">🤝 Referral Earn</button>
+  <button onclick="showPage('history')">📜 Transaction History</button>
+  <button onclick="showPage('settings')">⚙️ Settings</button>
+  <button onclick="showPage('guides')">▣ Guides</button>
+  <button onclick="showPage('terms')">🛡️ Terms & Privacy</button>
+  <button onclick="showPage('notifications')">🔔 Notifications</button>
+  <button onclick="showPage('help')">🛟 Profile Support</button>
+  <button onclick="logout()">🚪 Logout</button>
+ </div>
+</header>
+
+<div id="auth" class="page" style="display:block">
+ <div class="login-background"><div class="light-beam"></div><div class="particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+ <div class="auth-box">
+  <div class="ev-logo auth-img"><img src="earnved-logo.png" alt="EARNVED - Play, Complete, Earn"></div>
+  <div class="card auth-option" id="authOptions">
+   <h2>Welcome to EARNVED</h2><p>Play. Complete. Earn.</p>
+   <button class="google" onclick="googleLogin()">🌐 Continue with Google</button>
+   <button onclick="openLogin()">Continue with Email</button>
+   <div class="link" onclick="openRegister()">Create an account</div>
+   <p id="message">Connecting to Firebase...</p>
+  </div>
+  <div class="card auth-form-card" id="authForm" style="display:none">
+   <h2 id="authTitle">Login</h2>
+   <div id="nameField" style="display:none"><input id="name" placeholder="Your Name" autocomplete="name"></div>
+   <input id="email" type="email" placeholder="Email Address" autocomplete="email">
+   <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+   <button class="full" id="mainBtn" onclick="register()">Continue</button>
+   <div class="link" onclick="switchAuth()" id="switchText">New user? Create Account</div>
+   <div class="link" onclick="forgotPassword()">Forgot Password?</div>
+   <div class="link" onclick="backAuth()">← Back</div>
+   <p id="formMessage"></p>
+  </div>
+ </div>
+</div>
+
+<div id="home" class="page">
+ <div class="ad-space"><small>ADVERTISEMENT</small><strong>Home Ad Space</strong></div>
+ <h2 class="promo-heading">📢 EARNVED Promotions</h2>
+ <p class="promo-subtitle">Har platform ka apna original-style profile preview.</p>
+
+ <div id="evPromotionList"><div class="promo-native"><p>Loading EARNVED promotions...</p></div></div>
+ <p class="promo-note">Social stats appear when verified values are configured. Promotion visits do not award coins.</p>
+ <div class="ad-space promo-ad-slot"><small>ADVERTISEMENT</small><strong>Promotion Page Ad Space</strong></div>
+</div>
+
+<div id="tasks" class="page ev-tasks-page">
+ <div class="ev-task-top"><div><div class="ev-task-brand">EARNVED <span>✦</span></div><div class="ev-task-sub">COMPLETE TASKS • WIN COINS</div></div><div class="ev-task-balance" onclick="showPage('wallet')"><span>🪙</span><b id="taskCoinBalance">0</b><small>COINS</small></div></div>
+ <div class="ev-task-shortcuts">
+  <button onclick="showPage('rewards')"><span>🎁</span><b>Daily Streak</b><small>7 day rewards</small></button>
+  <button onclick="showPage('shop')"><span>💎</span><b>Game Top-up</b><small>Shop rewards</small></button>
+  <button onclick="showPage('referral')"><span>🤝</span><b>Refer & Earn</b><small>Invite friends</small></button>
+ </div>
+ <div class="ev-jackpot-head"><div><div class="ev-jackpot-title">JACKPOT <b>TASKS</b></div><p>Complete all & win coins 🪙</p></div><span class="ev-double">✦ EARN<br><b>MORE</b></span></div>
+ <div id="taskList" class="ev-task-list"><div class="ev-task-loading">Loading tasks...</div></div>
+ <div class="ev-pending-card"><span class="ev-pending-coin">🪙</span><div><b>Collect Pending Coins</b><small id="taskPendingText">Your approved and pending task rewards appear here.</small></div><span>›</span></div>
+ <div class="ad-space"><small>ADVERTISEMENT</small><strong>Tasks Page Ad Space</strong></div>
+ <div class="ev-task-section-title"><span>POPULAR <b>OFFERS</b></span><small>Sponsored ads</small></div>
+ <div class="ev-offer-note">Offers will appear here when an approved offer provider is connected. Complete only genuine offers shown in EARNVED.</div>
+ <div class="ev-task-section-title"><span>GAMING <b>ZONE</b></span><small onclick="showPage('tournaments')">View all ›</small></div>
+ <div class="ev-gaming-strip"><div onclick="showPage('tournaments')"><span>🎮</span><b>BGMI</b><small>India tournaments</small></div><div onclick="showPage('tournaments')"><span>🔥</span><b>Free Fire</b><small>India tournaments</small></div><div onclick="showPage('shop')"><span>💎</span><b>Top-ups</b><small>UC & Diamonds</small></div></div>
+</div>
+
+<div id="shop" class="page">
+ <div id="earnved-shop">
+  <h2 class="ev-shop-title">🛍️ EARNVED Shop</h2>
+  <input id="ev-shop-q" placeholder="Product search karo" autocomplete="off">
+  <div id="ev-shop-banner">Game top-up aur gift cards, coins ke saath</div>
+  <div id="ev-shop-cats"></div>
+  <div id="ev-shop-list"></div>
+  <p class="ev-shop-note">Note: Ye listed prices demo hain. Payment aur actual top-up supplier abhi connect nahi hai.</p>
+ </div>
+ <div class="ad-space"><small>ADVERTISEMENT</small><strong>Shop Ad Space</strong></div>
+ <div class="card"><h3>🎁 EARNVED Coin Rewards</h3><p>Coins se redeem hone wale rewards.</p><div id="shopItems">Loading rewards...</div></div>
+</div>
+
+<div id="tournaments" class="page ev-tournaments-page">
+ <div class="ev-tournament-head"><div class="ev-tournament-kicker">EARNVED ARENA</div><h2>Gaming Tournaments</h2><p>BGMI & Free Fire • India</p><div class="ev-tournament-live">● LIVE TOURNAMENTS</div></div>
+ <div class="ad-space"><small>ADVERTISEMENT</small><strong>Tournaments Page Ad Space</strong></div>
+ <div class="ev-tournament-filters"><button class="active" onclick="filterTournaments('All',this)">All</button><button onclick="filterTournaments('BGMI',this)">🎮 BGMI</button><button onclick="filterTournaments('Free Fire',this)">🔥 Free Fire India</button><button onclick="filterTournaments('Squad',this)">Squad</button><button onclick="filterTournaments('Solo',this)">Solo</button><button onclick="filterTournaments('Duo',this)">Duo</button></div>
+ <div id="tournamentItems">Loading tournaments...</div>
+ <p class="ev-tournament-footnote">Registration is free. EARNVED does not collect tournament entry payments. Confirmed match details will be shared by admin.</p>
+</div>
+
+<div id="rewards" class="page daily-page">
+ <div class="daily-head"><button onclick="showPage('home')" aria-label="Back">‹</button><h2>Daily Login Rewards</h2><button onclick="showPage('history')" aria-label="Reward history">◷</button></div>
+ <div class="ad-space"><small>ADVERTISEMENT</small><strong>Rewards Page Ad Space</strong></div>
+ <div class="daily-streak"><h2>Day Streak</h2><p>Login into the app daily to retain your streak</p></div>
+ <div class="streak-track" id="streakTrack">
+  <div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🪙</div>1</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🎟️</div>2</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🪙</div>3</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🎁</div>4</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🎟️</div>5</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">🪙</div>6</div><div class="streak-day"><div class="streak-dot"></div><div class="streak-gift">💎</div>7</div>
+ </div>
+ <div class="daily-divider"></div>
+ <h3 class="daily-label">Today’s reward</h3>
+ <div class="daily-reward-card"><div class="daily-gem">💎</div><div class="daily-reward-copy"><small>Daily Login Reward</small><b id="todayRewardText">10 Coins</b></div><button id="claimDailyBtn" onclick="claimDaily()">Collect</button></div>
+ <p class="daily-note" id="checkinStatus">Daily reward request submit karo. Approval ke baad coins wallet mein milenge.</p>
+ <h3 class="daily-label">Upcoming Rewards</h3>
+ <div id="upcomingRewards">
+  <div class="daily-reward-card"><div class="daily-gem">🎟️</div><div class="daily-reward-copy"><small>Bonus Reward</small><b>Coupon reward</b></div><button disabled>Tomorrow</button></div>
+  <div class="daily-reward-card"><div class="daily-gem">🎁</div><div class="daily-reward-copy"><small>Bonus Reward</small><b>Special gift</b></div><button disabled>4 days to go</button></div>
+  <div class="daily-reward-card"><div class="daily-gem">💎</div><div class="daily-reward-copy"><small>Bonus Reward</small><b>50 Coins</b></div><button disabled>7 days to go</button></div>
+ </div>
+ <button class="daily-win" onclick="showPage('tasks')">Win More</button>
+ <div style="display:none"><span id="streakCount">0 Days</span><span id="totalClaims">0</span></div>
+</div>
+
+<div id="wallet" class="page">
+ <div class="card">
+  <h2>👛 My Wallet</h2>
+  <div class="coin-number" id="walletCoins">0 🪙</div>
+  <p>Conversion rate decided nahi hai.</p>
+  <input id="upi" placeholder="UPI ID">
+  <button class="full" onclick="saveUPI()">Save UPI</button>
+  <hr>
+  <input id="amount" type="number" placeholder="Withdrawal amount ₹">
+  <button class="full" onclick="withdraw()">Request Withdrawal</button>
+  <p id="withdrawMessage"></p>
+  <div class="notice">No actual money transfer.</div>
+ </div>
+</div>
+
+<div id="referral" class="page">
+ <div class="card">
+  <h2>🤝 Referral Earn</h2><p>Your referral code</p>
+  <input id="referralCode" readonly>
+  <button class="full" onclick="copyReferral()">Copy Code</button>
+  <p>Apne dost ka referral code enter karo (signup ke baad). Reward admin verification ke baad milega.</p><input id="applyReferralCode" placeholder="Friend referral code"><button class="full" onclick="applyReferral()">Apply Referral Code</button><p id="referralMessage"></p>
+ </div>
+</div>
+
+<div id="profile" class="page profile-page">
+ <div class="profile-head"><button onclick="showPage('home')">‹</button><h2>Profile</h2><button onclick="showPage('settings')">⚙</button></div>
+ <div class="profile-user"><div class="profile-photo" id="profilePhotoPreview">👤</div><div class="profile-user-info"><b id="profileName">EARNVED User</b><small id="profileEmail">Your EARNVED account</small></div></div>
+ <h3 class="profile-section-title">My stuff</h3>
+ <div class="profile-list">
+  <button class="profile-row" onclick="showPage('profileEdit')"><span class="pr-icon">🌟</span><span class="pr-name">Create avatar</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('mycoupons')"><span class="pr-icon">🎟️</span><span class="pr-name">My Coupons</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('wallet')"><span class="pr-icon">👛</span><span class="pr-name">Wallet</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('history')"><span class="pr-icon">▤</span><span class="pr-name">Transaction history</span><span class="pr-arrow">›</span></button>
+ </div>
+ <h3 class="profile-section-title">Settings & more</h3>
+ <div class="profile-list">
+  <button class="profile-row" onclick="showPage('settings')"><span class="pr-icon">⚙</span><span class="pr-name">Settings</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('admin')"><span class="pr-icon">🛡️</span><span class="pr-name">Admin Dashboard</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('help')"><span class="pr-icon">ⓘ</span><span class="pr-name">Help & support</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('guides')"><span class="pr-icon">♧</span><span class="pr-name">Guides</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('appicon')"><span class="pr-icon">✧</span><span class="pr-name">App Icon</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row" onclick="showPage('terms')"><span class="pr-icon">♢</span><span class="pr-name">Terms & privacy</span><span class="pr-arrow">›</span></button>
+  <button class="profile-row logout" onclick="logout()"><span class="pr-icon">⇥</span><span class="pr-name">Log out</span><span class="pr-arrow">›</span></button>
+ </div>
+</div>
+
+<div id="profileEdit" class="page profile-page">
+ <div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>Edit profile</h2></div>
+ <div class="card"><div class="profile-photo-wrap"><div class="profile-photo" id="profilePhotoEditPreview">👤</div><div class="photo-picker-wrap"><label class="photo-picker" for="photoInput">📷 Change DP</label><input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(event)" aria-label="Choose profile photo"></div><div class="photo-help" id="photoStatus">Photo select karo. DP automatically save hogi.</div></div><label class="profile-label">Username</label><input id="editUsername" type="text" maxlength="20" placeholder="Enter username"><button class="full" id="saveProfileBtn" onclick="saveProfile()">Save Profile</button><p id="profileMessage"></p><p id="profileUID"></p></div>
+</div>
+
+<div id="mycoupons" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>My Coupons</h2></div><div class="card"><p>Approved coupon and reward redemptions yahan dikhenge.</p><div id="myCouponList">Loading...</div></div></div>
+<div id="history" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>Transaction History</h2></div><div class="card"><div id="historyList">Loading...</div></div></div>
+<div id="settings" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>Settings</h2></div><div class="card"><h3>Account settings</h3><p>Apna username aur profile photo update karne ke liye neeche tap karo.</p><button class="full" onclick="showPage('profileEdit')">Edit profile</button><hr><h3>Account</h3><p id="settingsEmail">Signed-in account</p><button class="full secondary" onclick="showPage('notifications')">Notification settings</button></div></div>
+<div id="guides" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>Guides</h2></div><div class="card"><h3>How EARNVED works</h3><p>1. Tasks section se available task choose karo.</p><p>2. YouTube Watch task mein video EARNVED player ke andar poora dekho; eligible reward automatically wallet mein credit hoga.</p><p>3. Other task types may still require manual verification.</p><p>4. Daily reward claim request karo; approval ke baad coins milenge.</p><p>5. Shop se reward redeem request bhejo. Approval aur stock availability zaroori hai.</p><p>6. Withdrawal request filhaal manual review process mein hai. Automatic UPI payout abhi connected nahi hai.</p></div></div>
+<div id="appicon" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>App Icon</h2></div><div class="card" style="text-align:center"><div style="width:100px;height:100px;margin:20px auto;border-radius:26px;background:linear-gradient(145deg,#173c48,#091323);border:2px solid #35d6a0;display:grid;place-items:center;color:#35d6a0;font-size:54px;font-weight:900">E</div><h3>EARNVED</h3><p>PLAY • COMPLETE • EARN</p><p>App icon change karne ke liye Android app build mein icon asset update karna hoga.</p></div></div>
+<div id="terms" class="page profile-page"><div class="profile-head"><button onclick="showPage('profile')">‹</button><h2>Terms & privacy</h2></div><div class="card"><h3>Terms of use</h3><p>Fake proof, multiple accounts, referral abuse aur reward manipulation allowed nahi hai. Rewards verification aur availability ke subject hain.</p><h3>Privacy</h3><p>EARNVED account, task submissions, reward requests aur app activity se judi information Firebase project mein store hoti hai.</p><p>Withdrawal request approve hone ka matlab automatic UPI payment complete hona nahi hai. Actual payout confirmation alag se zaroori hai.</p><p>Support: earnved01@gmail.com</p></div></div>
+
+<div id="notifications" class="page"><div class="card"><h2>🔔 Notifications</h2><div id="notificationList">Loading...</div></div></div>
+
+<div id="help" class="page">
+ <div class="card">
+  <div class="support-info">
+   <h3>🛟 Profile Support</h3>
+   <p>Need help? Contact our official support channels.</p>
+   <hr>
+   <p><strong>Official Support Email</strong></p>
+   <a class="support-btn" href="mailto:earnved01@gmail.com?subject=EARNVED%20Support" onclick="openSupport('email');return false;">✉️ Open Support Email</a>
+   <hr>
+   <p><strong>Instagram</strong></p>
+   <a class="support-btn" href="https://www.instagram.com/earnved_/" onclick="openSupport('instagram');return false;">📸 Open Instagram</a>
+   <hr>
+   <p><strong>YouTube</strong></p>
+   <a class="support-btn" href="https://www.youtube.com/@earnved" onclick="openSupport('youtube');return false;">▶️ Open YouTube</a>
+  </div>
+ </div>
+</div>
+
+<div id="admin" class="page">
+ <div class="card">
+  <h2>Admin Dashboard</h2>
+  <input id="taskTitle" placeholder="Task title">
+  <textarea id="taskDescription" placeholder="Task instructions"></textarea>
+  <select id="taskType">
+   <option value="daily">Daily Check-in</option><option value="website">Website Visit</option><option value="youtube">YouTube Watch</option><option value="install">App Install</option><option value="custom">Custom Task</option>
+  </select>
+  <input id="taskLink" placeholder="Task URL">
+  <input id="taskReward" type="number" placeholder="Reward coins">
+  <button class="full" onclick="saveTask()">Add Task</button>
+  <p id="adminMessage"></p><div id="adminTaskList"></div><div id="submissionList"></div>
+  <hr><h3>🎁 Daily Reward Requests</h3><div id="dailyAdminList"></div>
+  <hr><h3>🛍️ Shop Management</h3><input id="newShopTitle" placeholder="Reward name"><input id="newShopCost" type="number" min="1" placeholder="Coin cost"><input id="newShopStock" type="number" min="0" placeholder="Stock"><button class="full" onclick="addShopItem()">Add Shop Reward</button><div id="shopAdminList"></div>
+  <hr><h3>📢 Social Promotion Management</h3>
+  <p class="small-muted">Admin yahan Instagram, YouTube, Telegram aur App promotions add karega. Published cards Home page par dikhenge.</p>
+  <select id="evPromoPlatform"><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="telegram">Telegram</option><option value="app">App / Google Play</option></select>
+  <input id="evPromoTitle" placeholder="Profile / channel name">
+  <input id="evPromoHandle" placeholder="Username / handle (e.g. @earnved)">
+  <input id="evPromoUrl" placeholder="Profile link (https://...)" inputmode="url">
+  <button type="button" class="secondary full" onclick="fetchPromotionProfile()">🔎 Fetch Profile Details</button>
+  <p id="evPromoFetchMessage" class="small-muted">Secure API fetch: Instagram (eligible professional accounts), YouTube public channels, Telegram public channels/groups. Backend secrets required.</p>
+  <input id="evPromoAvatar" placeholder="Profile photo URL (optional, https://...)" inputmode="url">
+  <textarea id="evPromoDescription" placeholder="Bio / description"></textarea>
+  <div class="ev-admin-two"><input id="evPromoMetric1" placeholder="Posts / Subscribers / Members"><input id="evPromoMetric2" placeholder="Followers / Videos / Updates"><input id="evPromoMetric3" placeholder="Following / Views / Downloads"></div>
+  <button class="full" onclick="savePromotion()">Publish Promotion</button><p id="evPromoAdminMessage" class="small-muted"></p><div id="evPromoAdminList"></div>
+  <hr><h3>🏆 India Tournament Management</h3><input id="newTournamentTitle" placeholder="Tournament name (e.g. EARNVED BGMI Cup)"><select id="newTournamentGame"><option value="BGMI">BGMI India</option><option value="Free Fire">Free Fire India</option></select><select id="newTournamentMode"><option value="Solo">Solo</option><option value="Duo">Duo</option><option value="Squad">Squad</option></select><input id="newTournamentMap" placeholder="Map (Erangel / Bermuda etc.)"><input id="newTournamentDate" type="date"><input id="newTournamentTime" type="time"><input id="newTournamentSlots" type="number" min="1" placeholder="Available slots"><input id="newTournamentPrize" placeholder="Prize pool / prize details (admin verified)"><input id="newTournamentPerKill" placeholder="Per-kill reward (optional, display only)"><textarea id="newTournamentRules" placeholder="Rules and eligibility"></textarea><button class="full" onclick="addTournament()">Publish Tournament</button><div id="tournamentAdminList"></div>
+  <hr><h3>🎟️ Shop Redemption Requests</h3><div id="redemptionAdminList"></div>
+  <hr><h3>🤝 Referral Requests</h3><div id="referralAdminList"></div>
+  <hr><h3>🎮 Tournament Entries</h3><div id="tournamentEntryAdminList"></div>
+  <hr><h3>💸 Withdrawal Requests</h3><div id="withdrawalAdminList"></div>
+  <hr><h3>📣 Send Notification</h3><input id="noticeTitle" placeholder="Notification title"><textarea id="noticeBody" placeholder="Message"></textarea><button class="full" onclick="sendNotification()">Send to all users</button>
+ </div>
+</div>
+
+
+<nav id="nav">
+ <button data-page="home" onclick="showPage('home')">🏠<br>Home</button>
+ <button data-page="tasks" onclick="showPage('tasks')">🎯<br>Tasks</button>
+ <button data-page="shop" onclick="showPage('shop')">🛍️<br>Shop</button>
+ <button data-page="tournaments" onclick="showPage('tournaments')">🏆<br>Tournaments</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const ADMIN_UID="RbuTMsmlCdbhBF74YNTIbvYIA213";
+
+const PROMOTION_LINKS={
+ instagram:"https://www.instagram.com/earnved_/",
+ youtube:"https://www.youtube.com/@earnved",
+ telegram:"",
+ app:""
+};
+
+let auth=null,db=null,functionsApi=null,loginMode=true,ready=false,authBusy=false;
+let currentPhotoData="",photoBusy=false;
+
+/* Same-window navigation works more reliably inside Android WebView. */
+function openExternal(url){
+ if(!url)return;
+ try{window.location.href=url;}
+ catch(e){alert("Link open nahi hua. Browser mein app kholkar dobara try karo.");}
+}
+
+function openPromotion(key){
+ const url=safeLink(PROMOTION_LINKS[key]||"");
+ if(!url){alert("Link abhi available nahi hai.");return}
+ openExternal(url);
+}
+
+function toggleMenu(){
+ const m=$("profileMenu");
+ m.style.display=m.style.display==="block"?"none":"block";
+}
+
+function friendlyAuthError(e){
+ const code=e&&e.code?e.code:"";
+ const errors={
+ "auth/invalid-email":"Email address ka format galat hai.",
+ "auth/user-not-found":"Is email se account nahi mila.",
+ "auth/wrong-password":"Password galat hai.",
+ "auth/invalid-credential":"Email ya password galat hai.",
+ "auth/email-already-in-use":"Ye email pehle se registered hai. Login karo.",
+ "auth/weak-password":"Password kam se kam 6 characters ka hona chahiye.",
+ "auth/missing-password":"Password enter karo.",
+ "auth/missing-email":"Email enter karo.",
+ "auth/too-many-requests":"Bahut baar try kiya gaya hai. Thodi der baad try karo.",
+ "auth/network-request-failed":"Firebase se connection nahi ho raha. Internet/VPN check karke dobara try karo.",
+ "auth/popup-closed-by-user":"Google login cancel ho gaya.",
+ "auth/operation-not-allowed":"Firebase Console mein ye login method enable nahi hai."
+ };
+ return errors[code]||"Login nahi ho paya. Dobara try karo.";
+}
+
+function message(t){$("message").innerText=t;$("formMessage").innerText=t}
+function showFormMessage(t){$("formMessage").innerText=t}
+
+function openRegister(){
+ loginMode=false;$("authOptions").style.display="none";$("authForm").style.display="block";
+ $("nameField").style.display="block";$("authTitle").innerText="Create Account";
+ $("mainBtn").innerText="Create Account";$("password").autocomplete="new-password";
+ $("switchText").innerText="Already have an account? Login";$("formMessage").innerText="";
+}
+function openLogin(){
+ loginMode=true;$("authOptions").style.display="none";$("authForm").style.display="block";
+ $("nameField").style.display="none";$("authTitle").innerText="Login";
+ $("mainBtn").innerText="Continue";$("password").autocomplete="current-password";
+ $("switchText").innerText="New user? Create Account";$("formMessage").innerText="";
+}
+function switchAuth(){loginMode?openRegister():openLogin()}
+function backAuth(){$("authForm").style.display="none";$("authOptions").style.display="block";message(ready?"Firebase connected.":"Connecting to Firebase...")}
+
+function ensurePageAd(id){
+ const adPages=["tournaments","rewards","wallet","referral","profile","help"];
+ if(!adPages.includes(id))return;
+ const page=$(id);
+ if(!page||page.querySelector(".ad-space"))return;
+ const ad=document.createElement("div");ad.className="ad-space";
+ const small=document.createElement("small");small.textContent="ADVERTISEMENT";
+ const strong=document.createElement("strong");strong.textContent=id.charAt(0).toUpperCase()+id.slice(1)+" Ad Space";
+ ad.append(small,strong);page.insertBefore(ad,page.firstChild);
+}
+
+function showPage(id){
+ if(id==="admin"&&!isAdmin()){alert("Admin access denied");return}
+ if(id!=="auth"&&(!auth||!auth.currentUser))id="auth";
+ document.body.classList.toggle("signed-in",!!(auth&&auth.currentUser));
+ document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+ $(id).style.display="block";
+ ensurePageAd(id);
+ $("nav").style.display=id==="auth"?"none":"flex";
+ $("profileMenu").style.display="none";
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ if(id==="home")loadPromotions();
+ if(id==="tasks")loadTasks();
+ if(id==="rewards")loadCheckinStats();
+ if(id==="admin"){loadAdminTasks();loadSubmissions();loadDailyAdmin();loadShopAdmin();loadTournamentAdmin();loadPromotionAdmin();loadRedemptionsAdmin();loadReferralsAdmin();loadTournamentEntriesAdmin();loadWithdrawalsAdmin()}
+ if(id==="shop"||id==="shopExtra")loadShopItems();
+ if(id==="tournaments"||id==="gamesExtra")loadTournamentItems();
+ if(id==="notifications")loadNotifications();
+ if(id==="history")loadHistory();
+ if(id==="profile"||id==="profileEdit")loadProfileForm();
+ if(id==="mycoupons")loadMyCoupons();
+ if(id==="settings"){$("settingsEmail").textContent=auth.currentUser?.email||"Signed-in account";}
+ window.scrollTo(0,0);
+}
+
+function isAdmin(){return !!(auth&&auth.currentUser&&auth.currentUser.uid===ADMIN_UID)}
+
+async function register(){
+ if(authBusy)return;
+ if(!ready){showFormMessage(evDiag());return}
+ let n=$("name").value.trim(),e=$("email").value.trim(),p=$("password").value;
+ if(!e){showFormMessage("Email enter karo.");return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){showFormMessage("Email format galat hai.");return}
+ if(!p){showFormMessage("Password enter karo.");return}
+ if(!loginMode&&!n){showFormMessage("Apna naam enter karo.");return}
+ if(!loginMode&&p.length<6){showFormMessage("Password minimum 6 characters ka hona chahiye.");return}
+ authBusy=true;$("mainBtn").disabled=true;$("mainBtn").innerText=loginMode?"Logging in...":"Creating account...";
+ try{
+  if(loginMode){await auth.signInWithEmailAndPassword(e,p)}
+  else{
+   let r=await auth.createUserWithEmailAndPassword(e,p);
+   await r.user.updateProfile({displayName:n});
+   await db.collection("users").doc(r.user.uid).set({
+    name:n,upi:"",walletCoins:0,photoData:"",
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+   });
+  }
+ }catch(err){showFormMessage(friendlyAuthError(err))}
+ finally{authBusy=false;$("mainBtn").disabled=false;$("mainBtn").innerText=loginMode?"Continue":"Create Account"}
+}
+
+async function googleLogin(){
+ if(authBusy)return;
+ if(!ready){message(evDiag());return}
+ authBusy=true;const b=document.querySelector(".google");b.disabled=true;b.innerText="Connecting...";
+ try{
+  let provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
+  await auth.signInWithPopup(provider);
+ }catch(e){message("Google Login: "+friendlyAuthError(e))}
+ finally{authBusy=false;b.disabled=false;b.innerText="🌐 Continue with Google"}
+}
+
+async function forgotPassword(){
+ if(authBusy)return;
+ if(!ready){showFormMessage(evDiag());return}
+ let e=$("email").value.trim();
+ if(!e){showFormMessage("Pehle email enter karo.");return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){showFormMessage("Email format galat hai.");return}
+ authBusy=true;
+ try{await auth.sendPasswordResetEmail(e);showFormMessage("Password reset link email par bhej diya gaya hai.")}
+ catch(x){showFormMessage(friendlyAuthError(x))}
+ finally{authBusy=false}
+}
+
+/* Profile photo display */
+function setAvatar(photo){
+ const avatar=$("headerAvatar");
+ avatar.innerHTML="";
+ if(photo){
+  const img=document.createElement("img");
+  img.src=photo;img.alt="Profile";
+  avatar.appendChild(img);
+ }else avatar.textContent="👤";
+}
+
+function showProfilePhoto(photo){
+ [$("profilePhotoPreview"),$("profilePhotoEditPreview")].filter(Boolean).forEach(box=>{
+  box.innerHTML="";
+  if(photo){const img=document.createElement("img");img.src=photo;img.alt="Profile photo";box.appendChild(img)}
+  else box.textContent="👤";
+ });
+}
+
+async function loadProfileForm(){
+ const u=auth&&auth.currentUser;
+ if(!u)return;
+ try{
+  const s=await db.collection("users").doc(u.uid).get();
+  if(!s.exists)return;
+  const d=s.data();
+  $("editUsername").value=d.name||u.displayName||"";
+  currentPhotoData=d.photoData||"";
+  showProfilePhoto(currentPhotoData);
+  const ep=$("profilePhotoEditPreview");if(ep){ep.innerHTML="";const im=document.createElement("img");im.src=currentPhotoData;ep.append(im)}
+  setAvatar(currentPhotoData);
+  $("photoStatus").innerText=currentPhotoData?"Current DP loaded.":"Photo select karo.";
+ }catch(e){
+  $("profileMessage").innerText="Profile load error: "+e.message;
+ }
+}
+
+/* DP image processing and automatic save */
+async function previewPhoto(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  alert("Image file select karo.");
+  event.target.value="";
+  return;
+ }
+
+ if(file.size>15*1024*1024){
+  alert("Photo 15 MB se chhoti honi chahiye.");
+  event.target.value="";
+  return;
+ }
+
+ if(photoBusy){
+  alert("Photo save ho rahi hai. Thoda wait karo.");
+  event.target.value="";
+  return;
+ }
+
+ const u=auth&&auth.currentUser;
+ if(!u){
+  alert("Pehle login karo.");
+  event.target.value="";
+  return;
+ }
+
+ photoBusy=true;
+ $("photoStatus").innerText="Photo process ho rahi hai...";
+
+ try{
+  const data=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+
+   reader.onerror=()=>reject(new Error("Photo read nahi ho paayi."));
+
+   reader.onload=()=>{
+    const img=new Image();
+
+    img.onerror=()=>reject(new Error("Image open nahi ho paayi."));
+
+    img.onload=()=>{
+     const max=256;
+     const side=Math.min(img.width,img.height);
+     const sx=(img.width-side)/2;
+     const sy=(img.height-side)/2;
+     const canvas=document.createElement("canvas");
+
+     canvas.width=max;
+     canvas.height=max;
+
+     const ctx=canvas.getContext("2d");
+     if(!ctx){
+      reject(new Error("Photo processing supported nahi hai."));
+      return;
+     }
+
+     ctx.drawImage(img,sx,sy,side,side,0,0,max,max);
+
+     try{
+      resolve(canvas.toDataURL("image/jpeg",0.65));
+     }catch(e){
+      reject(new Error("Photo compress nahi ho paayi."));
+     }
+    };
+
+    img.src=reader.result;
+   };
+
+   reader.readAsDataURL(file);
+  });
+
+  await savePhotoAutomatically(data);
+
+ }catch(e){
+  $("photoStatus").innerText="DP save nahi hui: "+e.message;
+  $("profileMessage").innerText="DP save nahi hui: "+e.message;
+  showProfilePhoto(currentPhotoData);
+ }finally{
+  photoBusy=false;
+  $("photoInput").value="";
+ }
+}
+
+async function savePhotoAutomatically(data){
+ const u=auth&&auth.currentUser;
+ if(!u)throw new Error("Pehle login karo.");
+
+ $("photoStatus").innerText="Firebase mein DP save ho rahi hai...";
+
+ await db.collection("users").doc(u.uid).set({
+  photoData:data,
+  updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+ },{merge:true});
+
+ currentPhotoData=data;
+ setAvatar(data);
+ showProfilePhoto(data);
+
+ $("photoStatus").innerText="✓ DP successfully saved!";
+ $("profileMessage").innerText="Profile photo successfully updated!";
+}
+
+async function saveProfile(){
+ const u=auth&&auth.currentUser;
+ if(!u){alert("Pehle login karo.");return}
+
+ const name=$("editUsername").value.trim();
+
+ if(name.length<3||name.length>20){
+  $("profileMessage").innerText="Username 3 se 20 characters ka hona chahiye.";
+  return;
+ }
+
+ if(!/^[a-zA-Z0-9_ ]+$/.test(name)){
+  $("profileMessage").innerText="Letters, numbers, space aur underscore use karo.";
+  return;
+ }
+
+ const btn=$("saveProfileBtn");
+ btn.disabled=true;
+ btn.innerText="Saving...";
+
+ try{
+  await db.collection("users").doc(u.uid).set({
+   name:name,
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true});
+
+  await u.updateProfile({displayName:name});
+
+  $("profileName").innerText=name;
+  $("headerUsername").innerText=name;
+  setAvatar(currentPhotoData);
+
+  $("profileMessage").innerText="Profile successfully updated!";
+
+ }catch(e){
+  $("profileMessage").innerText="Save nahi hua: "+e.message;
+ }finally{
+  btn.disabled=false;
+  btn.innerText="Save Profile";
+ }
+}
+
+/* Support links: open directly in the current WebView/browser tab. */
+function openSupport(type){
+ const urls={
+  email:"mailto:earnved01@gmail.com?subject=EARNVED%20Support",
+  instagram:"https://www.instagram.com/earnved_/",
+  youtube:"https://www.youtube.com/@earnved"
+ };
+ const url=urls[type];
+ if(url)openExternal(url);
+}
+
+function indiaDate(){
+ let p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ let g=t=>p.find(x=>x.type===t).value;
+ return g("year")+"-"+g("month")+"-"+g("day");
+}
+
+function previousDate(s){
+ let d=new Date(s+"T00:00:00Z");
+ d.setUTCDate(d.getUTCDate()-1);
+ return d.toISOString().slice(0,10);
+}
+
+function updateCoins(d){
+ let c=Number(d.walletCoins)||0;
+ if($("walletCoins"))$("walletCoins").innerText=c+" 🪙";
+}
+
+async function ensureProfile(u){
+ let r=db.collection("users").doc(u.uid);
+ let s=await r.get();
+
+ if(!s.exists){
+  await r.set({
+   name:u.displayName||u.email||"User",
+   upi:"",walletCoins:0,photoData:"",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  s=await r.get();
+ }
+ return s.data();
+}
+
+function safeLink(s){
+ try{
+  let u=new URL(s);
+  return ["https:","http:"].includes(u.protocol)?u.href:null;
+ }catch{return null}
+}
+
+function taskElement(item,admin=false){
+ let d=item.data(),div=document.createElement("div");
+ div.className="task";
+
+ let h=document.createElement("h3");
+ h.textContent=d.title||"Task";
+
+ let p=document.createElement("p");
+ p.textContent=d.description||"";
+
+ let t=document.createElement("p");
+ t.className="tag";
+ t.textContent=(d.type||"custom")+" | "+(d.rewardCoins||0)+" Coins";
+
+ div.append(h,p,t);
+
+ if(admin){
+  let b=document.createElement("button");
+  b.className="danger";
+  b.textContent="Delete";
+  b.onclick=()=>removeTask(item.id);
+  div.append(b);
+ }else{
+  let l=safeLink(d.link||"");
+  if(l){
+   let b=document.createElement("button");
+   b.textContent="Open Task Link";
+   b.onclick=()=>openExternal(l);
+   div.append(b);
+  }
+
+  let b=document.createElement("button");
+  b.className="full";
+  b.textContent=d.type==="daily"?"Claim Daily Check-in":"Submit Completion";
+  b.onclick=()=>submitTask(item.id,d);
+  div.append(b);
+ }
+ return div;
+}
+
+async function loadTasks(){
+ let l=$("taskList");
+ l.innerText="Loading...";
+ try{
+  let s=await db.collection("tasks").get();
+  l.innerHTML="";
+  if(s.empty){l.innerText="No tasks available.";return}
+  s.forEach(x=>l.append(taskElement(x)));
+ }catch(e){l.innerText=e.message}
+}
+
+async function submitTask(id,d){
+ let u=auth.currentUser;
+ if(!u)return;
+
+ if(d.type==="daily"){
+  let date=indiaDate();
+  let r=db.collection("dailyClaims").doc(u.uid+"_"+id+"_"+date);
+
+  try{
+   let s=await r.get();
+   if(s.exists){alert("Aaj already submitted.");return}
+
+   await r.set({
+    userId:u.uid,taskId:id,dateKey:date,status:"Pending",
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+   });
+
+   alert("Check-in submitted. Coins abhi credit nahi hue.");
+   await loadCheckinStats();
+  }catch(e){alert(e.message)}
+  return;
+ }
+
+ let proof=prompt("Completion details ya proof link likho:");
+ if(!proof)return;
+
+ try{
+  await db.collection("submissions").add({
+   userId:u.uid,email:u.email||"",taskId:id,
+   taskTitle:d.title||"Task",proof:proof.trim(),
+   status:"Pending",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  alert("Submitted. Admin review pending.");
+ }catch(e){alert(e.message)}
+}
+
+async function loadCheckinStats(){
+ let u=auth.currentUser;
+ if(!u)return;
+
+ try{
+  let s=await db.collection("dailyClaims").where("userId","==",u.uid).get();
+  let dates=new Set();
+
+  s.forEach(x=>{
+   let d=x.data();
+   if(d.dateKey)dates.add(d.dateKey);
+  });
+
+  let today=indiaDate();
+  let n=0;
+  let expected=dates.has(today)?today:previousDate(today);
+
+  while(dates.has(expected)){
+   n++;
+   expected=previousDate(expected);
+  }
+
+  $("streakCount").innerText=n+" Days";
+  $("totalClaims").innerText=dates.size;
+  $("checkinStatus").innerText=dates.has(today)?"Aaj submitted hai.":"Aaj ka check-in pending hai.";
+ }catch(e){$("checkinStatus").innerText=e.message}
+}
+
+async function loadAdminTasks(){
+ if(!isAdmin())return;
+
+ let l=$("adminTaskList");
+ l.innerText="Loading...";
+
+ try{
+  let s=await db.collection("tasks").get();
+  l.innerHTML="";
+  if(s.empty)l.innerText="No tasks";
+  s.forEach(x=>l.append(taskElement(x,true)));
+ }catch(e){l.innerText=e.message}
+}
+
+async function loadSubmissions(){
+ if(!isAdmin())return;
+
+ let l=$("submissionList");
+ l.innerText="Loading...";
+
+ try{
+  let s=await db.collection("submissions").get();
+  l.innerHTML="";
+  if(s.empty){l.innerText="No submissions";return}
+
+  s.forEach(x=>{
+   let d=x.data(),v=document.createElement("div");
+   v.className="task";
+   v.textContent=(d.taskTitle||"Task")+" | "+(d.email||d.userId)+" | "+d.status+" | "+d.proof;
+   l.append(v);
+  });
+ }catch(e){l.innerText=e.message}
+}
+
+async function saveTask(){
+ if(!isAdmin())return;
+
+ let title=$("taskTitle").value.trim();
+ let description=$("taskDescription").value.trim();
+ let rewardCoins=Number($("taskReward").value);
+ let type=$("taskType").value;
+ let link=$("taskLink").value.trim();
+
+ if(!title||$("taskReward").value===""||rewardCoins<0){
+  $("adminMessage").innerText="Valid title and reward enter karo.";
+  return;
+ }
+
+ if(link&&!safeLink(link)){
+  $("adminMessage").innerText="Invalid URL";
+  return;
+ }
+
+ try{
+  await db.collection("tasks").add({
+   title,description,rewardCoins,type,link,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  $("adminMessage").innerText="Task added!";
+  await loadAdminTasks();
+  await loadTasks();
+ }catch(e){$("adminMessage").innerText=e.message}
+}
+
+async function removeTask(id){
+ if(!isAdmin()||!confirm("Delete task?"))return;
+ try{
+  await db.collection("tasks").doc(id).delete();
+  await loadAdminTasks();
+  await loadTasks();
+ }catch(e){alert(e.message)}
+}
+
+async function saveUPI(){
+ let u=auth.currentUser;
+ let upi=$("upi").value.trim();
+ if(!u||!upi)return;
+
+ try{
+  await db.collection("users").doc(u.uid).set({upi},{merge:true});
+  $("withdrawMessage").innerText="UPI saved.";
+ }catch(e){$("withdrawMessage").innerText=e.message}
+}
+
+async function withdraw(){
+ alert("Automatic UPI payout setup abhi pending hai. Cashfree/RazorpayX connect hone ke baad withdrawal enable hoga.");return;
+ let u=auth.currentUser;
+ let a=Number($("amount").value);
+ let upi=$("upi").value.trim();
+
+ if(!u||!upi||!Number.isFinite(a)||a<=0){
+  $("withdrawMessage").innerText="Valid amount and UPI enter karo.";
+  return;
+ }
+
+ try{
+  await db.collection("withdrawals").add({
+   userId:u.uid,email:u.email,amount:a,upi,status:"Pending",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  $("withdrawMessage").innerText="Request recorded. Money transfer nahi hua.";
+  $("amount").value="";
+ }catch(e){$("withdrawMessage").innerText=e.message}
+}
+
+async function copyReferral(){
+ try{
+  await navigator.clipboard.writeText($("referralCode").value);
+  alert("Copied");
+ }catch{
+  alert($("referralCode").value);
+ }
+}
+
+async function logout(){
+ if(auth){
+  try{await auth.signOut()}
+  catch(e){alert(e.message)}
+ }
+}
+
+function startFirebase(){
+ try{
+  if(!window.firebase){
+   message(evDiag());
+   return;
+  }
+
+  const config={
+   apiKey:"AIzaSyCfPo6KOo-MfaS8ML8Pyf1cX4a8pmKTncg",
+   authDomain:"earnved-99cba.firebaseapp.com",
+   projectId:"earnved-99cba",
+   storageBucket:"earnved-99cba.firebasestorage.app",
+   messagingSenderId:"219444690516",
+   appId:"1:219444690516:web:a91584b8736b145ce6b7c1",
+   measurementId:"G-B850NJZXJ1"
+  };
+
+  if(!firebase.apps.length)firebase.initializeApp(config);
+
+  auth=firebase.auth();
+  db=firebase.firestore();
+  functionsApi=firebase.app().functions("asia-south1");
+  ready=true;
+
+  message("Firebase connected. Login karo ya account banao.");
+
+  auth.onAuthStateChanged(async u=>{
+   if(!u){
+    document.body.classList.remove("signed-in");
+    currentPhotoData="";
+    setAvatar("");
+    $("headerUsername").innerText="Username";
+    showPage("auth");
+    return;
+   }
+
+   document.body.classList.add("signed-in");
+
+   try{
+    let d=await ensureProfile(u);
+    await loadReferralForUser();
+    let displayName=d.name||u.displayName||u.email||"User";
+
+    $("profileName").innerText=displayName;
+    $("headerUsername").innerText=displayName;
+    $("editUsername").value=displayName;
+    $("profileEmail").innerText=u.email||"";
+    $("profileUID").innerText="Account ID: "+u.uid;
+    $("upi").value=d.upi||"";
+    $("referralCode").value=u.uid.substring(0,8).toUpperCase();
+
+    currentPhotoData=d.photoData||"";
+    setAvatar(currentPhotoData);
+    showProfilePhoto(currentPhotoData);
+
+    updateCoins(d);
+    showPage("home");
+
+   }catch(e){
+    showPage("auth");
+    message("Account error: "+e.message);
+   }
+  });
+
+ }catch(e){
+  ready=false;
+  message("Firebase error: "+(e.code||"")+" "+e.message);
+ }
+}
+
+function bootFirebase(){
+ if(window.firebase){
+  startFirebase();
+  return;
+ }
+
+ let tries=0;
+ let timer=setInterval(()=>{
+  tries++;
+  if(window.firebase){
+   clearInterval(timer);
+   startFirebase();
+  }else if(tries>=20){
+   clearInterval(timer);
+   message(evDiag());
+  }
+ },500);
+}
+
+// EARNVED feature layer: requests are recorded in Firestore; coin credits/debits are admin-only.
+const DAILY_REWARDS=[10,15,20,25,30,40,50];
+function userRef(){return db.collection('users').doc(auth.currentUser.uid)}
+function safeText(v){return String(v??'')}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function statusPill(v){return el('span','pill',v||'Pending')}
+function taskVisualIcon(d){const z=((d.title||'')+' '+(d.type||'')).toLowerCase();if(z.includes('reel')||z.includes('video')||z.includes('watch')||z.includes('stream'))return '▶️';if(z.includes('profile'))return '👤';if(z.includes('quiz')||z.includes('score')||z.includes('game'))return '🎮';if(z.includes('daily')||z.includes('check'))return '🎁';if(z.includes('install')||z.includes('app'))return '📱';return '🎯'}
+async function loadTasks(){const l=$('taskList');if(!l)return;l.innerHTML='<div class="ev-task-loading">Loading tasks...</div>';const u=auth&&auth.currentUser;try{if(u){const us=await db.collection('users').doc(u.uid).get();$('taskCoinBalance').textContent=Number(us.exists&&us.data().walletCoins||0).toLocaleString('en-IN');const pend=await db.collection('submissions').where('userId','==',u.uid).where('status','==','Pending').get();let pendingCoins=0;pend.forEach(x=>pendingCoins+=Number(x.data().rewardCoins)||0);$('taskPendingText').textContent=pendingCoins+' coins from '+pend.size+' task submission(s) awaiting admin review.'}const s=await db.collection('tasks').get();l.innerHTML='';const docs=[];s.forEach(x=>{const d=x.data();if(d.active!==false)docs.push({ref:x,d})});if(!docs.length){l.innerHTML='<div class="ev-task-empty">Abhi koi task available nahi hai. New tasks yahan show honge.</div>';return}docs.sort((a,b)=>(Number(b.d.rewardCoins)||0)-(Number(a.d.rewardCoins)||0));docs.forEach(({ref,d})=>{const card=document.createElement('div');card.className='ev-task-card';const ico=document.createElement('div');ico.className='ev-task-icon';ico.textContent=taskVisualIcon(d);const info=document.createElement('div');info.className='ev-task-info';const h=document.createElement('h3');h.textContent=d.title||'EARNVED Task';const p=document.createElement('p');p.textContent=d.description||'Complete this task and submit proof for verification.';const reward=document.createElement('div');reward.className='ev-task-reward';reward.textContent='🪙 Win '+(Number(d.rewardCoins)||0)+' coins';info.append(h,p,reward);const action=document.createElement('button');action.className='ev-task-action';action.textContent='Start';action.onclick=()=>{if(String(d.type||'').toLowerCase()==='youtube'){startEarnvedYoutubeTask(ref.id,d);return;}const link=safeLink(d.link||'');if(link)openExternal(link);submitTask(ref.id,d)};card.append(ico,info,action);l.append(card)});if(docs.length>5){const more=document.createElement('button');more.className='ev-task-more';more.textContent='See More Tasks';more.onclick=()=>l.querySelectorAll('.ev-task-card').forEach((c,i)=>{c.style.display='grid'});l.querySelectorAll('.ev-task-card').forEach((c,i)=>{if(i>=5)c.style.display='none'});l.append(more)}}catch(e){l.innerHTML='<div class="ev-task-empty">Tasks load nahi hue: '+String(e.message||e)+'</div>'}}
+async function submitTask(id,d){const u=auth.currentUser;if(!u)return;let proof=prompt('Task complete karne ka proof link ya details likho:');if(!proof||!proof.trim())return;try{await db.collection('submissions').add({userId:u.uid,email:u.email||'',taskId:id,taskTitle:d.title||'Task',proof:proof.trim(),rewardCoins:Number(d.rewardCoins)||0,status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});alert('Proof submit ho gaya. Admin verification pending hai.');}catch(e){alert(e.message)}}
+async function loadSubmissions(){if(!isAdmin())return;const l=$('submissionList');l.textContent='Loading...';try{const s=await db.collection('submissions').orderBy('createdAt','desc').limit(100).get();l.innerHTML='';if(s.empty){l.textContent='No submissions';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.taskTitle||'Task'),el('p','small-muted',(d.email||d.userId)+' • '+(d.status||'Pending')),el('p','',d.proof||''));if(d.status==='Pending'){const a=el('div','row-actions');const ok=el('button','', 'Approve + '+(Number(d.rewardCoins)||0)+' coins');ok.onclick=()=>reviewSubmission(x.id,true);const no=el('button','danger','Reject');no.onclick=()=>reviewSubmission(x.id,false);a.append(ok,no);v.append(a)}l.append(v)})}catch(e){l.textContent=e.message}}
+async function reviewSubmission(id,approve){if(!isAdmin())return;try{await db.runTransaction(async tx=>{const sr=db.collection('submissions').doc(id),ss=await tx.get(sr);if(!ss.exists)throw Error('Submission nahi mila');const d=ss.data();if(d.status!=='Pending')throw Error('Already reviewed');let ur=null;if(approve){ur=db.collection('users').doc(d.userId);const us=await tx.get(ur);if(!us.exists)throw Error('User profile missing')}tx.update(sr,{status:approve?'Approved':'Rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});if(approve)tx.update(ur,{walletCoins:firebase.firestore.FieldValue.increment(Math.max(0,Number(d.rewardCoins)||0))});tx.set(db.collection('notifications').doc(),{userId:d.userId,title:approve?'Task approved':'Task rejected',body:approve?'Task reward wallet mein credit ho gaya.':'Task proof approve nahi hua.',createdAt:firebase.firestore.FieldValue.serverTimestamp(),read:false})});await loadSubmissions();alert(approve?'Approved. Coins credited.':'Rejected.')}catch(e){alert('Review error: '+e.message)}}
+async function saveTask(){if(!isAdmin())return;const title=$('taskTitle').value.trim(),description=$('taskDescription').value.trim(),rewardCoins=Number($('taskReward').value),type=$('taskType').value,link=$('taskLink').value.trim();if(!title||$('taskReward').value===''||!Number.isFinite(rewardCoins)||rewardCoins<0){$('adminMessage').textContent='Title aur valid reward coins enter karo.';return}if(link&&!safeLink(link)){$('adminMessage').textContent='Valid https/http link enter karo.';return}try{await db.collection('tasks').add({title,description,rewardCoins,type,link,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('adminMessage').textContent='Task added!';$('taskTitle').value='';$('taskDescription').value='';$('taskReward').value='';await loadAdminTasks();await loadTasks()}catch(e){$('adminMessage').textContent=e.message}}
+async function loadDailyAdmin(){if(!isAdmin())return;const l=$('dailyAdminList');if(!l)return;l.textContent='Loading...';try{const s=await db.collection('dailyClaims').orderBy('createdAt','desc').limit(100).get();l.innerHTML='';if(s.empty){l.textContent='No daily reward requests';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.userId),el('p','small-muted','Day '+d.day+' • '+d.dateKey+' • '+d.status),el('p','',d.rewardLabel||'Daily reward'));if(d.status==='Pending'){const a=el('div','row-actions'),ok=el('button','','Approve');ok.onclick=()=>reviewDaily(x.id,true);const no=el('button','danger','Reject');no.onclick=()=>reviewDaily(x.id,false);a.append(ok,no);v.append(a)}l.append(v)})}catch(e){l.textContent=e.message}}
+async function claimDaily(){const u=auth.currentUser;if(!u)return;const date=indiaDate(),r=db.collection('dailyClaims').doc(u.uid+'_'+date);try{const old=await r.get();if(old.exists){alert('Aaj ka reward already claim/request kiya hai.');return}const s=await db.collection('dailyClaims').where('userId','==',u.uid).where('status','==','Approved').get();let day=(s.size%7)+1;const coins=DAILY_REWARDS[day-1];await r.set({userId:u.uid,dateKey:date,day,rewardCoins:coins,rewardLabel:coins+' coins',status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('checkinStatus').textContent='Day '+day+' reward request admin approval mein hai.';alert('Daily reward request submit ho gayi. Approval ke baad coins milenge.')}catch(e){alert(e.message)}}
+async function reviewDaily(id,approve){if(!isAdmin())return;try{await db.runTransaction(async tx=>{const r=db.collection('dailyClaims').doc(id),s=await tx.get(r);if(!s.exists||s.data().status!=='Pending')throw Error('Already reviewed');const d=s.data();tx.update(r,{status:approve?'Approved':'Rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()});if(approve)tx.update(db.collection('users').doc(d.userId),{walletCoins:firebase.firestore.FieldValue.increment(Number(d.rewardCoins)||0)});tx.set(db.collection('notifications').doc(),{userId:d.userId,title:approve?'Daily reward approved':'Daily reward rejected',body:approve?'Daily reward coins wallet mein credit hue.':'Daily reward request reject hui.',read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()})});await loadDailyAdmin();await loadCheckinStats()}catch(e){alert(e.message)}}
+async function loadCheckinStats(){const u=auth.currentUser;if(!u)return;try{const s=await db.collection('dailyClaims').where('userId','==',u.uid).get();let dates=new Set(),pending=0;s.forEach(x=>{const d=x.data();if(d.status==='Approved'&&d.dateKey)dates.add(d.dateKey);if(d.status==='Pending')pending++});let today=indiaDate(),n=0,expected=dates.has(today)?today:previousDate(today);while(dates.has(expected)){n++;expected=previousDate(expected)}$('streakCount').textContent=n+' Days';$('totalClaims').textContent=dates.size;const day=Math.min(7,(dates.size%7)+1),coins=DAILY_REWARDS[day-1];$('todayRewardText').textContent=coins+' Coins';const track=$('streakTrack');if(track)[...track.children].forEach((node,i)=>{node.classList.toggle('done',i<Math.min(n,7));node.classList.toggle('today',i===day-1&&!dates.has(today));});$('checkinStatus').textContent=dates.has(today)?'Aaj reward approved ho chuka hai.':pending?'Reward request pending approval hai.':'Aaj ka reward claim karo. Approval ke baad coins milenge.';const b=$('claimDailyBtn');if(b){b.disabled=dates.has(today)||pending>0;b.textContent=dates.has(today)?'Collected':pending?'Pending':'Collect'}}catch(e){$('checkinStatus').textContent=e.message}}
+async function addShopItem(){if(!isAdmin())return;const title=$('newShopTitle').value.trim(),cost=Number($('newShopCost').value),stock=Number($('newShopStock').value);if(!title||!Number.isInteger(cost)||cost<1||!Number.isInteger(stock)||stock<0){alert('Valid name, coin cost aur stock enter karo.');return}try{await db.collection('shopItems').add({title,cost,stock,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('newShopTitle').value='';$('newShopCost').value='';$('newShopStock').value='';loadShopAdmin();loadShopItems()}catch(e){alert(e.message)}}
+async function loadShopAdmin(){if(!isAdmin())return;const l=$('shopAdminList');if(!l)return;try{const s=await db.collection('shopItems').get();l.innerHTML='';s.forEach(x=>{const d=x.data(),v=el('div','item-line',d.title+' • '+d.cost+' coins • stock '+d.stock);const b=el('button','danger','Remove');b.onclick=async()=>{if(confirm('Remove item?')){await x.ref.update({active:false});loadShopAdmin();loadShopItems()}};v.append(b);l.append(v)})}catch(e){l.textContent=e.message}}
+async function loadShopItems(){const l=$('shopItems');if(!l)return;l.textContent='Loading...';try{const s=await db.collection('shopItems').where('active','==',true).get();l.innerHTML='';if(s.empty){l.textContent='Rewards abhi available nahi hain.';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.title),el('p','small-muted',d.cost+' coins • Stock: '+d.stock));const b=el('button','','Redeem');b.disabled=Number(d.stock)<=0;b.onclick=()=>redeemShop(x.id,d);v.append(b);l.append(v)})}catch(e){l.textContent=e.message}}
+async function redeemShop(id,d){const u=auth.currentUser;if(!u)return;try{const dup=await db.collection('redemptions').where('userId','==',u.uid).where('itemId','==',id).where('status','==','Pending').get();if(!dup.empty){alert('Is reward ki request already pending hai.');return}await db.collection('redemptions').add({userId:u.uid,itemId:id,itemTitle:d.title,cost:Number(d.cost),status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});alert('Redemption request admin ko bhej di. Approval ke baad coins deduct honge.')}catch(e){alert(e.message)}}
+let tournamentFilter='All';
+function filterTournaments(game,button){tournamentFilter=game;if(button){document.querySelectorAll('.ev-tournament-filters button').forEach(b=>b.classList.remove('active'));button.classList.add('active')}loadTournamentItems()}
+function tournamentStart(d){return new Date(d.date+'T'+(d.time||'00:00')+':00+05:30')}
+async function loadTournamentItems(){
+ const l=$('tournamentItems'),u=auth&&auth.currentUser;if(!l||!u)return;
+ try{
+  const [ts,es]=await Promise.all([
+   db.collection('tournaments').where('active','==',true).get(),
+   db.collection('tournamentEntries').where('userId','==',u.uid).get()]);
+  const mine={},rooms={};
+  es.forEach(x=>mine[x.data().tournamentId]=x.data());
+  const docs=ts.docs.filter(x=>tournamentFilter==='All'||x.data().game===tournamentFilter||x.data().mode===tournamentFilter)
+   .sort((a,b)=>tournamentStart(a.data())-tournamentStart(b.data()));
+  await Promise.all(docs.filter(x=>mine[x.id]?.status==='Confirmed').map(async x=>{
+   try{const r=await db.collection('tournamentRooms').doc(x.id).get();if(r.exists)rooms[x.id]=r.data()}catch(e){}
+  }));
+  l.innerHTML='';
+  if(!docs.length){l.textContent='Abhi koi tournament available nahi hai.';return}
+  docs.forEach(x=>l.append(tournamentCard(x.id,x.data(),mine[x.id],rooms[x.id])));
+ }catch(e){l.textContent='Tournaments load nahi hue: '+e.message+' — Firebase Firestore Rules mein tournaments aur tournamentEntries ke read permissions check karein.'}
+}
+function tournamentCard(id,d,entry,room){
+ const v=el('div','ev-tournament-card'),filled=Number(d.confirmed)||0,slots=Number(d.slots)||0,percent=slots?Math.min(100,Math.round(filled/slots*100)):0;
+ const banner=el('div','ev-tournament-banner');if(d.image&&safeLink(d.image))banner.style.backgroundImage='linear-gradient(0deg,#07111d99,transparent),url("'+safeLink(d.image).replace(/"/g,'%22')+'")';banner.append(el('strong','',(d.game||'GAME').toUpperCase()+' • TOURNAMENT LIVE'));v.append(banner);
+ const main=el('div','ev-tournament-main'),thumb=el('div','ev-tournament-thumb',d.game==='BGMI'?'🎮':'🔥');if(d.image&&safeLink(d.image))thumb.style.backgroundImage='url("'+safeLink(d.image).replace(/"/g,'%22')+'")';
+ const info=el('div','ev-tournament-info');info.append(el('h3','',d.title||'EARNVED Tournament'));
+ const tags=el('div','ev-tournament-tags');[d.mode||'Solo',d.map||'Map TBA',d.game==='BGMI'?'TPP':'FPP'].forEach(t=>tags.append(el('span','',t)));info.append(tags);
+ const stats=el('div','ev-tournament-stats');[[d.prize||'TBA','Prize Pool'],['FREE','Entry Fee'],[d.perKill||'—','Per Kill']].forEach(a=>{const cell=el('div');cell.append(el('span','',a[1]),el('b','',a[0]));stats.append(cell)});info.append(stats);main.append(thumb,info);v.append(main);
+ const progress=el('div','ev-tournament-progress'),bar=el('i');bar.style.width=percent+'%';progress.append(bar);v.append(progress);
+ const bottom=el('div','ev-tournament-bottom');bottom.append(el('span','',filled+'/'+slots+' Joined • '+Math.max(0,slots-filled)+' spots left'));v.append(bottom);
+ if(d.rules)v.append(el('p','small-muted','Rules: '+d.rules));
+ if(entry){
+  const msg={Pending:'⏳ Registration pending hai',Confirmed:'✅ Aapka slot confirm hai',Rejected:'❌ Registration reject hui'};
+  v.append(el('p','notice',msg[entry.status]||entry.status));
+  if(entry.status==='Confirmed')v.append(el('p','green-text',room?'Room ID: '+room.roomId+' • Password: '+room.password:'Room ID aur password match se pehle yahan dikhega.'));
+  return v;
+ }
+ if(Date.now()>=tournamentStart(d).getTime()){v.append(el('p','notice','Registration band ho chuki hai.'));return v}
+ if(filled>=slots){v.append(el('p','notice','Saare slots bhar gaye hain.'));return v}
+ const input=(ph,max)=>{const i=el('input');i.placeholder=ph;i.maxLength=max;return i};
+ const ign=input('In-game name (IGN)',40),gid=input(d.game==='BGMI'?'BGMI Character ID':'Free Fire Player UID',15),team=input('Team name',40);
+ gid.inputMode='numeric';
+ v.append(ign,gid);if(d.mode!=='Solo')v.append(team);
+ const b=el('button','','JOIN NOW →');
+ b.onclick=async()=>{
+  const uid=auth.currentUser.uid;
+  if(!ign.value.trim()){alert('IGN bharo.');return}
+  if(!/^\d{5,15}$/.test(gid.value.trim())){alert('Game UID mein sirf 5 se 15 numbers hone chahiye.');return}
+  if(d.mode!=='Solo'&&!team.value.trim()){alert('Team name bharo.');return}
+  b.disabled=true;
+  try{
+   await db.collection('tournamentEntries').doc(id+'_'+uid).set({userId:uid,tournamentId:id,tournamentTitle:d.title,game:d.game,mode:d.mode||'Solo',ign:ign.value.trim(),gameUid:gid.value.trim(),teamName:team.value.trim(),status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   alert('Registration request submit ho gayi.');loadTournamentItems();
+  }catch(e){b.disabled=false;alert(e.message)}
+ };
+ bottom.append(b);return v;
+}
+async function addTournament(){
+ if(!isAdmin())return;
+ const val=i=>$(i).value.trim();
+ const title=val('newTournamentTitle'),game=val('newTournamentGame'),mode=val('newTournamentMode'),map=val('newTournamentMap'),date=val('newTournamentDate'),time=val('newTournamentTime'),slots=Number(val('newTournamentSlots')),prize=val('newTournamentPrize'),image=val('newTournamentImage'),perKill=val('newTournamentPerKill'),rules=val('newTournamentRules');
+ if(image&&!safeLink(image)){alert('Banner image ke liye valid https:// URL enter karo.');return}
+ if(!title||!date||!time||!Number.isInteger(slots)||slots<1){alert('Tournament name, date, time aur valid slots bharo.');return}
+ if(tournamentStart({date,time})<=new Date()){alert('Date aur time aage ka hona chahiye.');return}
+ try{
+  await db.collection('tournaments').add({title,game,mode,map,date,time,slots,confirmed:0,prize,image,perKill,rules,region:'India',active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  ['Title','Map','Date','Time','Slots','Prize','Image','PerKill','Rules'].forEach(k=>{const n=$('newTournament'+k);if(n)n.value=''});
+  alert('Tournament publish ho gaya.');loadTournamentAdmin();loadTournamentItems();
+ }catch(e){alert(e.message)}
+}
+async function loadTournamentAdmin(){
+ if(!isAdmin())return;const l=$('tournamentAdminList');if(!l)return;
+ try{
+  const s=await db.collection('tournaments').where('active','==',true).get();
+  const rows=await Promise.all(s.docs.map(async x=>({x,r:await db.collection('tournamentRooms').doc(x.id).get()})));
+  l.innerHTML='';
+  rows.forEach(({x,r})=>{
+   const d=x.data(),room=r.exists?r.data():{};
+   const v=el('div','item-line',d.title+' • '+d.game+' • '+d.date+' '+d.time+' • '+(Number(d.confirmed)||0)+'/'+d.slots);
+   const rid=el('input');rid.placeholder='Room ID';rid.value=room.roomId||'';
+   const pass=el('input');pass.placeholder='Room password';pass.value=room.password||'';
+   const save=el('button','','Save room');
+   save.onclick=async()=>{try{await db.collection('tournamentRooms').doc(x.id).set({roomId:rid.value.trim(),password:pass.value.trim()});alert('Room details save ho gaye.')}catch(e){alert(e.message)}};
+   const close=el('button','danger','Close');
+   close.onclick=async()=>{if(!confirm('Tournament close karna hai?'))return;try{await x.ref.update({active:false});loadTournamentAdmin();loadTournamentItems()}catch(e){alert(e.message)}};
+   const a=el('div','row-actions');a.append(save,close);v.append(rid,pass,a);l.append(v);
+  });
+ }catch(e){l.textContent=e.message}
+}
+let evEditingPromotionId='';
+async function fetchPromotionProfile(){
+ if(!isAdmin()){alert('Admin access required.');return}
+ const platform=$('evPromoPlatform').value,url=$('evPromoUrl').value.trim(),msg=$('evPromoFetchMessage');
+ if(!['instagram','youtube','telegram'].includes(platform)){msg.textContent='Profile API sirf Instagram, YouTube aur Telegram ke liye available hai.';return}
+ if(!url||!/^https:\/\//i.test(url)){msg.textContent='Pehle valid https:// profile link paste karo.';return}
+ msg.textContent='Secure backend se profile details fetch ho rahi hain...';
+ try{
+  if(!functionsApi)throw new Error('Firebase Functions load nahi hua. Page refresh karke dobara try karo.');
+  const call=functionsApi.httpsCallable('fetchPromotionProfile');
+  const response=await call({platform,url});
+  const d=response.data||{};
+  $('evPromoTitle').value=d.title||'';
+  $('evPromoHandle').value=d.handle||'';
+  $('evPromoUrl').value=d.url||url;
+  $('evPromoAvatar').value=d.avatar||'';
+  $('evPromoDescription').value=d.description||'';
+  $('evPromoMetric1').value=d.metric1||'';
+  $('evPromoMetric2').value=d.metric2||'';
+  $('evPromoMetric3').value=d.metric3||'';
+  msg.textContent='✓ Profile details successfully fetched. Values verify karke Publish Promotion dabayein.';
+ }catch(e){
+  const code=e&&e.code?String(e.code).replace('functions/',''):'';
+  msg.textContent='Profile fetch nahi hua: '+(e.message||'Unknown error')+(code==='failed-precondition'?' Firebase backend secret/configuration check karein.':'');
+ }
+}
+function evPromoPlatformName(key){return ({instagram:'Instagram',youtube:'▶ YouTube',telegram:'✈ Telegram',app:'Google Play · App'})[key]||'EARNVED'}
+function evPromoText(v,fallback){return String(v||fallback||'').slice(0,240)}
+async function loadPromotions(){
+ const list=$('evPromotionList');if(!list||!db)return;list.innerHTML='<div class="promo-native"><p>Loading promotions...</p></div>';
+ try{const snap=await db.collection('promotions').where('active','==',true).get();const docs=snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));list.innerHTML='';
+  if(!docs.length){list.innerHTML='<div class="promo-native"><h3>EARNVED updates</h3><p>New official promotions will appear here soon.</p></div>';return}
+  docs.forEach(doc=>{const d=doc.data(),platform=['instagram','youtube','telegram','app'].includes(d.platform)?d.platform:'app',card=el('section','ev-promo-card ev-promo-'+platform),top=el('div','ev-promo-top',evPromoPlatformName(platform));
+   const profile=el('div','ev-promo-profile'),avatar=el('div','ev-promo-avatar');if(d.avatar&&safeLink(d.avatar)){const img=el('img');img.src=safeLink(d.avatar);img.alt='';avatar.append(img)}else avatar.textContent=evPromoText(d.title,'E').trim().charAt(0).toUpperCase();
+   const copy=el('div','ev-promo-copy');copy.append(el('h3','',evPromoText(d.title,'EARNVED')),el('p','',evPromoText(d.handle,'Official profile')));profile.append(avatar,copy);card.append(top,profile);
+   const labels=platform==='instagram'?['posts','followers','following']:platform==='youtube'?['subscribers','videos','views']:platform==='telegram'?['members','updates','channel']:['rating','reviews','downloads'];
+   const metrics=el('div','ev-promo-metrics');[d.metric1,d.metric2,d.metric3].forEach((value,i)=>{const cell=el('div');cell.append(el('b','',evPromoText(value,'—')),el('span','',labels[i]));metrics.append(cell)});card.append(metrics,el('p','ev-promo-bio',evPromoText(d.description,'Official updates and announcements.')));
+   const action=el('button','ev-promo-button',platform==='instagram'?'Follow':platform==='youtube'?'Subscribe':platform==='telegram'?'Join Channel':'View App');action.onclick=()=>{const url=safeLink(d.url||'');if(url)openExternal(url);else alert('Promotion link available nahi hai.')};card.append(action);list.append(card);
+  });
+ }catch(e){list.innerHTML='<div class="promo-native"><p>Promotions load nahi hue: '+String(e.message||e)+'</p></div>'}
+}
+async function savePromotion(){
+ if(!isAdmin())return;const val=id=>$(id).value.trim(),platform=val('evPromoPlatform'),title=val('evPromoTitle'),handle=val('evPromoHandle'),url=val('evPromoUrl'),avatar=val('evPromoAvatar'),description=val('evPromoDescription'),metric1=val('evPromoMetric1'),metric2=val('evPromoMetric2'),metric3=val('evPromoMetric3'),msg=$('evPromoAdminMessage');
+ if(!title||!url||!safeLink(url)){msg.textContent='Profile name aur valid https:// link zaroori hai.';return}if(avatar&&!safeLink(avatar)){msg.textContent='Profile photo ke liye valid https:// URL enter karo.';return}
+ try{const data={platform,title,handle,url,avatar,description,metric1,metric2,metric3,active:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(evEditingPromotionId)await db.collection('promotions').doc(evEditingPromotionId).update(data);else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection('promotions').add(data)}
+  evEditingPromotionId='';['evPromoTitle','evPromoHandle','evPromoUrl','evPromoAvatar','evPromoDescription','evPromoMetric1','evPromoMetric2','evPromoMetric3'].forEach(id=>$(id).value='');$('evPromoPlatform').value='instagram';msg.textContent='Promotion publish ho gayi.';await loadPromotionAdmin();await loadPromotions();
+ }catch(e){msg.textContent='Save nahi hua: '+e.message}
+}
+async function loadPromotionAdmin(){
+ if(!isAdmin())return;const list=$('evPromoAdminList');if(!list||!db)return;list.textContent='Loading promotions...';
+ try{const snap=await db.collection('promotions').get();list.innerHTML='';if(snap.empty){list.textContent='Abhi koi promotion add nahi hai.';return}
+  snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(doc=>{const d=doc.data(),row=el('div','ev-promo-admin-row');row.append(el('b','',evPromoPlatformName(d.platform)+' · '+(d.title||'Promotion')),el('p','',((d.handle||'')+' · '+(d.active===false?'Disabled':'Active'))));
+   const edit=el('button','secondary','Edit');edit.onclick=()=>{evEditingPromotionId=doc.id;$('evPromoPlatform').value=d.platform||'instagram';$('evPromoTitle').value=d.title||'';$('evPromoHandle').value=d.handle||'';$('evPromoUrl').value=d.url||'';$('evPromoAvatar').value=d.avatar||'';$('evPromoDescription').value=d.description||'';$('evPromoMetric1').value=d.metric1||'';$('evPromoMetric2').value=d.metric2||'';$('evPromoMetric3').value=d.metric3||'';$('evPromoAdminMessage').textContent='Editing: '+(d.title||'Promotion');$('evPromoTitle').scrollIntoView({behavior:'smooth',block:'center'})};
+   const toggle=el('button',d.active===false?'':'danger',d.active===false?'Enable':'Disable');toggle.onclick=async()=>{if(!isAdmin())return;try{await doc.ref.update({active:d.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadPromotionAdmin();await loadPromotions()}catch(e){alert(e.message)}};
+   const actions=el('div','row-actions');actions.append(edit,toggle);row.append(actions);list.append(row);
+  });
+ }catch(e){list.textContent='Admin promotions load nahi hue: '+e.message}
+}
+async function sendNotification(){if(!isAdmin())return;const title=$('noticeTitle').value.trim(),body=$('noticeBody').value.trim();if(!title||!body){alert('Title aur message likho.');return}try{const users=await db.collection('users').get(),batch=db.batch();users.forEach(x=>batch.set(db.collection('notifications').doc(),{userId:x.id,title,body,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()}));await batch.commit();alert('Notification sent.');$('noticeTitle').value='';$('noticeBody').value=''}catch(e){alert(e.message)}}
+async function loadNotifications(){const l=$('notificationList');if(!l)return;try{const s=await db.collection('notifications').where('userId','==',auth.currentUser.uid).get();l.innerHTML='';if(s.empty){l.textContent='No notifications yet.';return}s.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.title),el('p','',d.body),el('small','small-muted',d.read?'Read':'New'));l.append(v);if(!d.read)x.ref.update({read:true}).catch(()=>{})})}catch(e){l.textContent=e.message}}
+
+async function loadMyCoupons(){const l=$('myCouponList');if(!l)return;l.textContent='Loading...';try{const s=await db.collection('redemptions').where('userId','==',auth.currentUser.uid).get();l.innerHTML='';const docs=s.docs.filter(x=>x.data().status==='Approved');if(!docs.length){l.textContent='Abhi koi approved coupon/reward nahi hai. Shop se reward redeem kar sakte ho.';return}docs.forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.itemTitle||'EARNVED Reward'),el('p','small-muted','Status: '+d.status),el('p','',d.code?'Redeem code: '+d.code:'Reward approved. Code/details admin se milenge.'));l.append(v)})}catch(e){l.textContent=e.message}}
+
+async function loadHistory(){const l=$('historyList');if(!l)return;l.textContent='Loading...';try{const uid=auth.currentUser.uid,sets=await Promise.all([db.collection('submissions').where('userId','==',uid).get(),db.collection('dailyClaims').where('userId','==',uid).get(),db.collection('withdrawals').where('userId','==',uid).get(),db.collection('redemptions').where('userId','==',uid).get()]);l.innerHTML='';sets.forEach((s,i)=>s.forEach(x=>{const d=x.data(),v=el('div','item-line');v.append(el('b','',d.taskTitle||d.itemTitle||(['Task','Daily reward','Withdrawal','Shop redemption'][i])),el('p','small-muted',(d.status||'Pending')+' • '+(d.amount?'₹'+d.amount:d.rewardCoins?d.rewardCoins+' coins':'')));l.append(v)}));if(!l.children.length)l.textContent='Abhi history empty hai.'}catch(e){l.textContent=e.message}}
+async function applyReferral(){
+ const code=$('applyReferralCode').value.trim().toUpperCase(),u=auth&&auth.currentUser;
+ if(!u){$('referralMessage').textContent='Pehle login karo.';return}
+ if(!code){$('referralMessage').textContent='Referral code enter karo.';return}
+ const own=u.uid.substring(0,8).toUpperCase();
+ if(code===own){$('referralMessage').textContent='Apna code apply nahi kar sakte.';return}
+ try{
+  const codeSnap=await db.collection('referralCodes').doc(code).get();
+  if(!codeSnap.exists){$('referralMessage').textContent='Referral code nahi mila.';return}
+  const referrer=codeSnap.data().uid;
+  if(!referrer||referrer===u.uid){$('referralMessage').textContent='Invalid code.';return}
+  const userDoc=userRef(),referralDoc=db.collection('referrals').doc(u.uid);
+  await db.runTransaction(async tx=>{
+   const userSnap=await tx.get(userDoc);
+   const referralSnap=await tx.get(referralDoc);
+   if(!userSnap.exists)throw Error('User profile nahi mila. Dobara login karo.');
+   if(userSnap.data().referredBy||referralSnap.exists)throw Error('Referral pehle apply ho chuka hai.');
+   tx.update(userDoc,{referredBy:referrer});
+   tx.set(referralDoc,{referrerId:referrer,refereeId:u.uid,status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });
+  $('referralMessage').textContent='Referral submitted. Verification pending.';
+ }catch(e){$('referralMessage').textContent=e.message||'Referral submit nahi hua.'}
+}
+async function loadReferralForUser(){const u=auth.currentUser;if(!u)return;const code=u.uid.substring(0,8).toUpperCase();$('referralCode').value=code;try{const r=db.collection('referralCodes').doc(code);if(!(await r.get()).exists)await r.set({uid:u.uid})}catch(e){}}
+// Extend the existing profile boot so referral code is saved for lookup.
+async function loadRedemptionsAdmin(){if(!isAdmin())return;const l=$('redemptionAdminList');if(!l)return;try{const s=await db.collection('redemptions').where('status','==','Pending').get();l.innerHTML='';if(s.empty){l.textContent='No pending redemptions';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line',d.itemTitle+' • '+d.cost+' coins • '+d.userId),a=el('div','row-actions'),ok=el('button','','Approve & deduct coins'),no=el('button','danger','Reject');ok.onclick=()=>reviewRedemption(x.id,true);no.onclick=()=>reviewRedemption(x.id,false);a.append(ok,no);v.append(a);l.append(v)})}catch(e){l.textContent=e.message}}
+async function reviewRedemption(id,approve){if(!isAdmin())return;try{await db.runTransaction(async tx=>{const rr=db.collection('redemptions').doc(id),rs=await tx.get(rr);if(!rs.exists||rs.data().status!=='Pending')throw Error('Already reviewed');const d=rs.data(),ur=db.collection('users').doc(d.userId),ir=db.collection('shopItems').doc(d.itemId);const us=await tx.get(ur),it=await tx.get(ir);if(!us.exists||!it.exists)throw Error('User/item missing');if(approve){if(Number(us.data().walletCoins||0)<Number(d.cost)||Number(it.data().stock||0)<1)throw Error('User coins ya stock insufficient');tx.update(ur,{walletCoins:firebase.firestore.FieldValue.increment(-Number(d.cost))});tx.update(ir,{stock:firebase.firestore.FieldValue.increment(-1)})}tx.update(rr,{status:approve?'Approved':'Rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()})});loadRedemptionsAdmin();alert(approve?'Redemption approved. Coins deduct hue.':'Redemption rejected.')}catch(e){alert(e.message)}}
+async function loadReferralsAdmin(){if(!isAdmin())return;const l=$('referralAdminList');if(!l)return;try{const s=await db.collection('referrals').where('status','==','Pending').get();l.innerHTML='';if(s.empty){l.textContent='No pending referrals';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line','Referrer: '+d.referrerId+' • New user: '+d.refereeId),a=el('div','row-actions'),ok=el('button','','Approve'),no=el('button','danger','Reject');ok.onclick=()=>reviewReferral(x.id,true);no.onclick=()=>reviewReferral(x.id,false);a.append(ok,no);v.append(a);l.append(v)})}catch(e){l.textContent=e.message}}
+async function reviewReferral(id,approve){if(!isAdmin())return;try{await db.runTransaction(async tx=>{const r=db.collection('referrals').doc(id),s=await tx.get(r);if(!s.exists||s.data().status!=='Pending')throw Error('Already reviewed');const d=s.data(),ur=db.collection('users').doc(d.referrerId),ue=db.collection('users').doc(d.refereeId);const a=await tx.get(ur),b=await tx.get(ue);if(!a.exists||!b.exists)throw Error('User missing');tx.update(r,{status:approve?'Approved':'Rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()});if(approve){tx.update(ur,{walletCoins:firebase.firestore.FieldValue.increment(25)});tx.update(ue,{walletCoins:firebase.firestore.FieldValue.increment(10)})}});loadReferralsAdmin();alert(approve?'Referral approved: referrer +25, new user +10 coins.':'Referral rejected.')}catch(e){alert(e.message)}}
+async function loadTournamentEntriesAdmin(){
+ if(!isAdmin())return;const l=$('tournamentEntryAdminList');if(!l)return;
+ try{
+  const s=await db.collection('tournamentEntries').where('status','==','Pending').get();
+  l.innerHTML='';if(s.empty){l.textContent='No pending entries';return}
+  s.forEach(x=>{
+   const d=x.data(),v=el('div','item-line'),a=el('div','row-actions'),ok=el('button','','Confirm'),no=el('button','danger','Reject');
+   v.append(el('b','',d.tournamentTitle),el('p','','IGN: '+d.ign+' • UID: '+d.gameUid),el('p','small-muted',(d.mode||'Solo')+(d.teamName?' • Team: '+d.teamName:'')));
+   ok.onclick=()=>reviewEntry(x.id,true);no.onclick=()=>reviewEntry(x.id,false);a.append(ok,no);v.append(a);l.append(v);
+  });
+ }catch(e){l.textContent=e.message}
+}
+async function reviewEntry(id,approve){
+ if(!isAdmin())return;
+ try{
+  await db.runTransaction(async tx=>{
+   const er=db.collection('tournamentEntries').doc(id),es=await tx.get(er);
+   if(!es.exists||es.data().status!=='Pending')throw Error('Already reviewed');
+   const e=es.data(),tr=db.collection('tournaments').doc(e.tournamentId),ts=await tx.get(tr);
+   if(!ts.exists)throw Error('Tournament nahi mila');
+   const filled=Number(ts.data().confirmed)||0;
+   if(approve&&filled>=Number(ts.data().slots))throw Error('Saare slots bhar chuke hain.');
+   tx.update(er,{status:approve?'Confirmed':'Rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   if(approve)tx.update(tr,{confirmed:filled+1});
+   tx.set(db.collection('notifications').doc(),{userId:e.userId,title:approve?'Slot confirmed':'Registration rejected',body:e.tournamentTitle,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });
+  loadTournamentEntriesAdmin();loadTournamentAdmin();
+ }catch(e){alert(e.message)}
+}
+async function loadWithdrawalsAdmin(){if(!isAdmin())return;const l=$('withdrawalAdminList');if(!l)return;try{const s=await db.collection('withdrawals').where('status','==','Pending').get();l.innerHTML='';if(s.empty){l.textContent='No pending withdrawals';return}s.forEach(x=>{const d=x.data(),v=el('div','item-line','₹'+d.amount+' • '+d.upi+' • '+d.userId),a=el('div','row-actions'),paid=el('button','','Mark Paid'),no=el('button','danger','Reject');paid.onclick=()=>reviewWithdrawal(x.id,'Paid');no.onclick=()=>reviewWithdrawal(x.id,'Rejected');a.append(paid,no);v.append(a);l.append(v)})}catch(e){l.textContent=e.message}}
+async function reviewWithdrawal(id,status){if(!isAdmin())return;try{await db.collection('withdrawals').doc(id).update({status,reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});loadWithdrawalsAdmin();alert(status==='Paid'?'Status Paid mark hua. UPI transfer manually confirm karna zaroori hai.':'Withdrawal rejected.')}catch(e){alert(e.message)}}
+const _oldShowPage=showPage;showPage=function(id){_oldShowPage(id);if(id==='rewards')loadCheckinStats();if(id==='shop')loadShopItems();if(id==='tournaments')loadTournamentItems();if(id==='notifications')loadNotifications();if(id==='history')loadHistory()};
+// Referral profile setup now runs inside the single Firebase auth listener.
+
+// EARNVED Shop: game-first catalogue. Package prices remain unset until supplier API is connected.
+(function(){
+ const root=document.getElementById('earnved-shop'); if(!root)return;
+ const q=document.getElementById('ev-shop-q'),cats=document.getElementById('ev-shop-cats'),list=document.getElementById('ev-shop-list');
+ let category='All', selectedGame=null;
+ const games=[
+  {id:'bgmi',name:'BGMI UC',sub:'Unknown Cash top-up',icon:'🎯',cls:'bgmi',packages:['60 UC','325 UC','660 UC','1800 UC','3850 UC','8100 UC']},
+  {id:'freefire',name:'Free Fire Diamonds',sub:'Diamond top-up',icon:'💎',cls:'freefire',packages:['100 Diamonds','310 Diamonds','520 Diamonds','1060 Diamonds','2180 Diamonds','5600 Diamonds']}
+ ];
+ const other=[
+  {name:'Google Play Gift Card',icon:'▶️',sub:'Digital gift card'},
+  {name:'Shopping Voucher',icon:'🛍️',sub:'Discount voucher'},
+  {name:'Food Voucher',icon:'🍔',sub:'Food and delivery'}
+ ];
+ function banner(g){return `<div class="ev-game-banner ${g.cls}"><div class="ev-banner-glow"></div><div class="ev-banner-copy"><small>EARNVED GAME TOP-UP</small><h2>${g.name}</h2><p>${g.sub}</p><span>SELECT YOUR PACKAGE</span></div><div class="ev-banner-symbol">${g.icon}</div></div>`}
+ function render(){
+  q.placeholder=selectedGame?'Package search karo':'Game ya voucher search karo';
+  cats.innerHTML=selectedGame?`<button type="button" data-ev-back>← All games</button>`:['All','Gaming','Vouchers'].map(c=>`<button type="button" class="${c===category?'on':''}" data-ev-cat="${c}">${c}</button>`).join('');
+  if(selectedGame){
+   const g=games.find(x=>x.id===selectedGame); const term=q.value.trim().toLowerCase();
+   list.innerHTML=`<div class="ev-game-detail">${banner(g)}<div class="ev-package-heading"><b>Choose ${g.id==='bgmi'?'UC':'Diamonds'} package</b><small>UID details order se pehle enter karne honge</small></div><div class="ev-package-grid">${g.packages.filter(x=>x.toLowerCase().includes(term)).map((pkg,i)=>`<article class="ev-package-card"><div class="ev-package-gem">${g.icon}</div><b>${pkg}</b><small>Supplier price will show after API setup</small><button type="button" class="ev-buy" data-ev-package="${g.id}|${pkg}">Select package</button></article>`).join('')||'<p>No package found.</p>'}</div><p class="ev-shop-note">Player UID / username verification aur live price tabhi activate honge jab supplier API access mil jayega. Abhi order submit nahi hoga.</p></div>`;
+   return;
+  }
+  const term=q.value.trim().toLowerCase();
+  let html='';
+  if(category==='All'||category==='Gaming'){
+   html+=`<div class="ev-game-grid">${games.filter(g=>(g.name+' '+g.sub).toLowerCase().includes(term)).map(g=>`<button type="button" class="ev-game-tile ${g.cls}" data-ev-game="${g.id}"><span class="ev-tile-icon">${g.icon}</span><span><b>${g.name}</b><small>${g.sub}</small></span><strong>Explore packages →</strong></button>`).join('')}</div>`;
+  }
+  if(category==='All'||category==='Vouchers'){
+   html+=`<div class="ev-voucher-grid">${other.filter(x=>(x.name+' '+x.sub).toLowerCase().includes(term)).map(x=>`<div class="ev-voucher-card"><span>${x.icon}</span><b>${x.name}</b><small>${x.sub}</small><em>Coming soon</em></div>`).join('')}</div>`;
+  }
+  list.innerHTML=html||'<p>Kuch nahi mila</p>';
+ }
+ q.addEventListener('input',render);
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.evCat){category=b.dataset.evCat;selectedGame=null;q.value='';render();return;}
+  if(b.hasAttribute('data-ev-back')){selectedGame=null;q.value='';render();return;}
+  if(b.dataset.evGame){selectedGame=b.dataset.evGame;q.value='';render();return;}
+  if(b.dataset.evPackage){const parts=b.dataset.evPackage.split('|'),gameId=parts[0],label=parts.slice(1).join('|');const box=document.getElementById('evTopupBox'),game=document.getElementById('evTopupGame'),pkg=document.getElementById('evTopupPackage'),msg=document.getElementById('evTopupMessage');if(box&&game&&pkg){game.value=gameId==='bgmi'?'BGMI':'Free Fire';game.dispatchEvent(new Event('change'));const skuMap={'60 UC':'bgmi_60','325 UC':'bgmi_325','660 UC':'bgmi_660','1800 UC':'bgmi_1800','3850 UC':'bgmi_3850','8100 UC':'bgmi_8100','100 Diamonds':'ff_100','310 Diamonds':'ff_310','520 Diamonds':'ff_520','1060 Diamonds':'ff_1060','2180 Diamonds':'ff_2180','5600 Diamonds':'ff_5600'};const sku=skuMap[label];if(sku&&Array.from(pkg.options).some(o=>o.value===sku))pkg.value=sku;box.style.display='block';if(msg)msg.textContent='Selected: '+(gameId==='bgmi'?'BGMI':'Free Fire')+' • '+label+'. UID enter karke continue karo. Supplier API credentials abhi pending hain; real top-up abhi process nahi hoga.';box.scrollIntoView({behavior:'smooth',block:'center'});}else{alert('Top-up form load nahi hua. Page refresh karo.')}}
+ });
+ render();
+})();
+setTimeout(()=>{
+ const s=$("splash");
+ if(s)s.remove();
+},700);
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",bootFirebase);
+}else{
+ bootFirebase();
+}
+</script>
+
+<style>
+#evYoutubeWatch{position:fixed;inset:0;z-index:99999;background:#07111df2;display:none;align-items:center;justify-content:center;padding:18px}
+#evYoutubeWatch .ev-yw-box{width:min(100%,520px);background:#111d31;border:1px solid #38506b;border-radius:18px;padding:14px;color:#fff}
+#evYoutubeWatch h3{margin:4px 0 8px;font-size:17px}#evYoutubeWatch p{color:#aebed1;font-size:12px;line-height:1.5}
+#evYoutubePlayer{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#evYoutubeWatch button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#31445d;color:#fff;font-weight:700}
+#evYoutubeWatch button:disabled{opacity:.5}
+</style>
+<div id="evYoutubeWatch" role="dialog" aria-modal="true" aria-label="YouTube task video">
+ <div class="ev-yw-box"><h3 id="evYwTitle">Watch full video to earn coins</h3><div id="evYoutubePlayer"></div><p id="evYwStatus">Video ko poora dekho. Video complete hone par coins wallet mein add honge.</p><button type="button" id="evYwClose" onclick="closeEarnvedYoutubeTask()">Close</button></div>
+</div>
+<script id="earnved-youtube-reward-flow">
+(function(){
+ 'use strict';
+ let player=null,active=null,timer=null,lastTime=0,watched=0,lastTick=0,finished=false,apiPromise=null;
+ const modal=()=>document.getElementById('evYoutubeWatch');
+ function videoId(raw){try{const u=new URL(raw);if(u.hostname.includes('youtu.be'))return u.pathname.split('/').filter(Boolean)[0]||null;if(u.hostname.includes('youtube.com'))return u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)||[])[1]||null)}catch{}return null}
+ function loadApi(){if(window.YT&&window.YT.Player)return Promise.resolve();if(apiPromise)return apiPromise;apiPromise=new Promise((resolve,reject)=>{const prior=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{if(prior)prior()}finally{resolve()}};let tag=document.querySelector('script[src="https://www.youtube.com/iframe_api"]');if(!tag){tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>reject(Error('YouTube player load nahi hua'));document.head.appendChild(tag)}setTimeout(()=>reject(Error('YouTube player timeout')),15000)});return apiPromise}
+ window.closeEarnvedYoutubeTask=function(){if(timer){clearInterval(timer);timer=null}if(player&&player.stopVideo){try{player.stopVideo();player.destroy()}catch{}}player=null;active=null;modal().style.display='none'};
+ window.startEarnvedYoutubeTask=async function(taskId,d){const id=videoId(d.link||'');if(!id){evToast('Admin ne valid YouTube video URL add nahi kiya.');return}if(!auth||!auth.currentUser){evToast('Pehle login karo.');return}try{const claimId=auth.currentUser.uid+'_'+taskId;const old=await db.collection('taskClaims').doc(claimId).get();if(old.exists){evToast('Is video ka reward pehle mil chuka hai.');return}active={taskId,d,claimId};watched=0;lastTime=0;lastTick=0;finished=false;document.getElementById('evYwTitle').textContent=(d.title||'YouTube task')+' · '+(Number(d.rewardCoins)||0)+' coins';document.getElementById('evYwStatus').textContent='Video poora dekho. Skip/seek karne par reward nahi milega.';document.getElementById('evYwClose').disabled=false;modal().style.display='flex';await loadApi();if(!active)return;player=new YT.Player('evYoutubePlayer',{videoId:id,playerVars:{autoplay:1,controls:1,rel:0,playsinline:1,origin:location.origin},events:{onReady:e=>{lastTime=e.target.getCurrentTime()||0;lastTick=Date.now();timer=setInterval(track,1000)},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)completeIfWatched()},onError:()=>{document.getElementById('evYwStatus').textContent='Video play nahi hua. Admin se link check karvao.'}}})}catch(e){closeEarnvedYoutubeTask();evToast('Video open nahi hua: '+(e.message||e))}};
+ function track(){if(!active||!player||finished)return;try{const state=player.getPlayerState(),now=Date.now(),t=player.getCurrentTime()||0,dt=Math.max(0,Math.min(1.5,(now-lastTick)/1000));if(state===YT.PlayerState.PLAYING){const delta=t-lastTime;if(delta>0&&delta<=2.5)watched+=Math.min(delta,dt+0.35);else if(delta>2.5)document.getElementById('evYwStatus').textContent='Video seek detect hua. Reward ke liye video normal speed par poora dekho.';}lastTime=t;lastTick=now;const dur=player.getDuration()||0;if(dur>0)document.getElementById('evYwStatus').textContent='Watched '+Math.floor(Math.min(watched,dur))+' / '+Math.floor(dur)+' seconds';}catch{}}
+ async function completeIfWatched(){if(!active||finished)return;const duration=player&&player.getDuration?player.getDuration():0;if(!duration||watched<duration*0.97){document.getElementById('evYwStatus').textContent='Video ended, lekin full watch verify nahi hua. Reward nahi diya gaya.';return}finished=true;if(timer){clearInterval(timer);timer=null}const a=active,u=auth.currentUser;try{await db.runTransaction(async tx=>{const claimRef=db.collection('taskClaims').doc(a.claimId),userRef=db.collection('users').doc(u.uid),taskRef=db.collection('tasks').doc(a.taskId);const claim=await tx.get(claimRef),task=await tx.get(taskRef),user=await tx.get(userRef);if(claim.exists)throw Error('Reward already claimed');if(!task.exists||task.data().active===false)throw Error('Task unavailable');if(!user.exists)throw Error('User profile missing');const reward=Math.max(0,Number(task.data().rewardCoins)||0);tx.set(claimRef,{userId:u.uid,taskId:a.taskId,taskTitle:task.data().title||'YouTube task',rewardCoins:reward,status:'Credited',createdAt:firebase.firestore.FieldValue.serverTimestamp()});tx.update(userRef,{walletCoins:firebase.firestore.FieldValue.increment(reward)});tx.set(db.collection('notifications').doc(),{userId:u.uid,title:'Video reward credited',body:reward+' coins wallet mein add hue.',read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()})});document.getElementById('evYwStatus').textContent='Completed! Coins automatically wallet mein add ho gaye.';evToast('Video complete! Coins wallet mein add ho gaye.');if(typeof loadTasks==='function')await loadTasks();}catch(e){document.getElementById('evYwStatus').textContent='Reward credit nahi hua: '+e.message;finished=false}}
+})();
+</script>
+<script id="earnved-quality-upgrade">
+(function(){
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ // A graceful logo fallback if the optional local image asset is not bundled.
+ document.querySelectorAll('.ev-logo img').forEach(img=>{
+  img.addEventListener('error',()=>{const holder=img.parentElement;if(holder&&!holder.dataset.fallback){holder.dataset.fallback='1';holder.textContent='EARNVED';holder.style.cssText+=';font-weight:950;letter-spacing:5px;font-size:clamp(28px,8vw,44px);color:#65e9ba;text-shadow:0 0 25px #35d6a088;text-align:center'}},{once:true});
+ });
+ // Add a richer home dashboard while retaining all existing home sections.
+ const home=byId('home');
+ if(home&&!byId('evHomeHero')){
+  const hero=document.createElement('section');hero.id='evHomeHero';hero.className='ev-home-hero';
+  hero.innerHTML='<div class="ev-home-eyebrow">WELCOME TO YOUR REWARDS HUB</div><h1>Small tasks.<br>Real progress.</h1><p>Explore tasks, collect verified coins and discover rewards in one place.</p><div class="ev-home-actions"><button type="button" onclick="showPage(\'tasks\')">Explore Tasks&nbsp; →</button><button type="button" class="ev-outline" onclick="showPage(\'rewards\')">Daily Rewards</button></div>';
+  home.insertBefore(hero,home.firstChild);
+  const mini=document.createElement('div');mini.className='ev-home-mini';
+  mini.innerHTML='<div><b id="evHomeCoins">—</b><small>Wallet coins</small></div><div><b>7 days</b><small>Daily streak</small></div><div><b>Free</b><small>Tournaments</small></div>';
+  home.insertBefore(mini,hero.nextSibling);
+  const kicker=document.createElement('div');kicker.className='ev-section-kicker';kicker.textContent='DISCOVER EARNVED';home.insertBefore(kicker,home.querySelector('.ad-space'));
+ }
+ // Toast helper for future in-app feedback; also available to existing handlers.
+ let toast=byId('evToast');if(!toast){toast=document.createElement('div');toast.id='evToast';toast.className='ev-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast)}
+ let toastTimer;window.evToast=function(message){toast.textContent=String(message||'');toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)};
+ // Admin UI should clearly disclose that Firestore rules are the real security boundary.
+ const adminCard=byId('admin')?.querySelector('.card');
+ if(adminCard&&!byId('evAdminSafety')){const note=document.createElement('div');note.id='evAdminSafety';note.className='ev-admin-safety';note.textContent='Security reminder: this dashboard is only a client interface. Firebase Firestore Security Rules and trusted server-side validation are required before public launch. Never rely on a hidden button or client-side admin UID as the only protection.';adminCard.insertBefore(note,adminCard.children[1]||null)}
+ // Avoid duplicate task reward claims and derive coin amounts from the task record at approval.
+ window.submitTask=async function(id,d){
+  const u=auth&&auth.currentUser;if(!u)return;
+  try{
+   const prior=await db.collection('submissions').where('userId','==',u.uid).where('taskId','==',id).get();
+   if(prior.docs.some(x=>['Pending','Approved'].includes((x.data().status||'')))){evToast('Is task ka proof pehle submit ho chuka hai.');return}
+   const proof=prompt('Task complete karne ka proof link ya details likho:');if(!proof||!proof.trim())return;
+   await db.collection('submissions').add({userId:u.uid,email:u.email||'',taskId:id,taskTitle:d.title||'Task',proof:proof.trim(),rewardCoins:Math.max(0,Number(d.rewardCoins)||0),status:'Pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   evToast('Proof submit ho gaya. Admin verification pending hai.');
+  }catch(e){evToast('Submit nahi hua: '+(e.message||e))}
+ };
+ window.reviewSubmission=async function(id,approve){
+  if(!isAdmin())return;
+  try{await db.runTransaction(async tx=>{
+   const sr=db.collection('submissions').doc(id),ss=await tx.get(sr);if(!ss.exists)throw Error('Submission nahi mila');const d=ss.data();if(d.status!=='Pending')throw Error('Already reviewed');
+   const taskRef=db.collection('tasks').doc(d.taskId),taskSnap=await tx.get(taskRef);if(approve&&!taskSnap.exists)throw Error('Original task nahi mila; reward credit nahi kiya.');
+   const userRef=db.collection('users').doc(d.userId),us=approve?await tx.get(userRef):null;if(approve&&!us.exists)throw Error('User profile missing');
+   const authoritativeReward=approve?Math.max(0,Number(taskSnap.data().rewardCoins)||0):0;
+   tx.update(sr,{status:approve?'Approved':'Rejected',rewardCoins:authoritativeReward,reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});
+   if(approve)tx.update(userRef,{walletCoins:firebase.firestore.FieldValue.increment(authoritativeReward)});
+   tx.set(db.collection('notifications').doc(),{userId:d.userId,title:approve?'Task approved':'Task rejected',body:approve?authoritativeReward+' coins wallet mein credit hue.':'Task proof approve nahi hua.',createdAt:firebase.firestore.FieldValue.serverTimestamp(),read:false});
+  });await loadSubmissions();evToast(approve?'Approved. Verified task reward credited.':'Submission rejected.')}catch(e){evToast('Review error: '+e.message)}
+ };
+ // Daily reward approval uses the fixed server-defined schedule, not a submitted amount.
+ window.reviewDaily=async function(id,approve){
+  if(!isAdmin())return;
+  try{await db.runTransaction(async tx=>{
+   const r=db.collection('dailyClaims').doc(id),snap=await tx.get(r);if(!snap.exists||snap.data().status!=='Pending')throw Error('Already reviewed');const d=snap.data();
+   const userRef=db.collection('users').doc(d.userId),user=approve?await tx.get(userRef):null;if(approve&&!user.exists)throw Error('User missing');
+   const day=Math.min(7,Math.max(1,Number(d.day)||1)),reward=DAILY_REWARDS[day-1];
+   tx.update(r,{status:approve?'Approved':'Rejected',rewardCoins:reward,rewardLabel:reward+' coins',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   if(approve)tx.update(userRef,{walletCoins:firebase.firestore.FieldValue.increment(reward)});
+   tx.set(db.collection('notifications').doc(),{userId:d.userId,title:approve?'Daily reward approved':'Daily reward rejected',body:approve?reward+' daily reward coins wallet mein credit hue.':'Daily reward request reject hui.',read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });await loadDailyAdmin();await loadCheckinStats();evToast(approve?'Daily reward approved.':'Daily reward rejected.')}catch(e){evToast(e.message)}
+ };
+ // Redemption approval reads the actual shop price and stock from Firestore.
+ window.reviewRedemption=async function(id,approve){
+  if(!isAdmin())return;
+  try{await db.runTransaction(async tx=>{
+   const rr=db.collection('redemptions').doc(id),rs=await tx.get(rr);if(!rs.exists||rs.data().status!=='Pending')throw Error('Already reviewed');const d=rs.data();
+   const ur=db.collection('users').doc(d.userId),ir=db.collection('shopItems').doc(d.itemId),us=await tx.get(ur),it=await tx.get(ir);if(!us.exists||!it.exists)throw Error('User/item missing');
+   const cost=Math.max(0,Number(it.data().cost)||0),stock=Math.max(0,Number(it.data().stock)||0);
+   if(approve){if(Number(us.data().walletCoins||0)<cost||stock<1||it.data().active===false)throw Error('Coins ya stock insufficient');tx.update(ur,{walletCoins:firebase.firestore.FieldValue.increment(-cost)});tx.update(ir,{stock:firebase.firestore.FieldValue.increment(-1)})}
+   tx.update(rr,{status:approve?'Approved':'Rejected',cost,reviewedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });await loadRedemptionsAdmin();evToast(approve?'Redemption approved. Coins deducted.':'Redemption rejected.')}catch(e){evToast(e.message)}
+ };
+ // Keep withdrawal disabled until a verified, compliant payout provider and server flow exist.
+ window.withdraw=function(){evToast('Automatic payouts abhi connected nahi hain. Withdrawal feature disabled hai.')};
+ // Page navigation: retain original loader behavior and add accessible active-state feedback.
+ const originalShowPage=window.showPage;
+ if(typeof originalShowPage==='function')window.showPage=function(id){originalShowPage(id);document.querySelectorAll('#nav button').forEach(b=>{const active=b.dataset.page===id;b.setAttribute('aria-current',active?'page':'false')});const page=byId(id);if(page){page.classList.remove('ev-page-refresh');void page.offsetWidth;page.classList.add('ev-page-refresh')}};
+ // Mirror the wallet balance on the home screen when the existing wallet updater runs.
+ const oldUpdateCoins=window.updateCoins;
+ if(typeof oldUpdateCoins==='function')window.updateCoins=function(data){oldUpdateCoins(data);const n=Number(data&&data.walletCoins)||0;const homeCoins=byId('evHomeCoins');if(homeCoins)homeCoins.textContent=n.toLocaleString('en-IN')};
+ // Close profile menu on outside tap and support Escape.
+ document.addEventListener('click',e=>{const menu=byId('profileMenu');if(menu&&menu.style.display==='block'&&!e.target.closest('#profileMenu')&&!e.target.closest('.profile-trigger'))menu.style.display='none'});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=byId('profileMenu');if(menu)menu.style.display='none'}});
+})();
+</script>
+
+<script id="earnved-admin-crud-repair">
+/* EARNVED Admin CRUD repair: mission tasks, promotions and tournaments. */
+(function(){
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ const errText=e=>{
+  const code=e&&e.code?String(e.code):'unknown';
+  const msg=e&&e.message?String(e.message):String(e||'Unknown error');
+  if(code.includes('permission-denied')) return 'Firebase permission-denied: Firestore Rules mein is admin account ko read/write permission nahi hai. Rules aur ADMIN_UID match karna zaroori hai. ('+code+')';
+  if(code.includes('unauthenticated')) return 'Login session expire hai. Logout karke dobara login karo. ('+code+')';
+  return msg+' ['+code+']';
+ };
+ const setMsg=(id,msg)=>{const n=byId(id);if(n)n.textContent=msg};
+ const adminReady=()=>{
+  if(!auth||!auth.currentUser){throw new Error('Pehle admin account se login karo.')}
+  if(typeof isAdmin==='function'&&!isAdmin())throw new Error('Admin access nahi mila. Logged-in UID configured ADMIN_UID se match nahi karta.');
+  if(!db)throw new Error('Firestore abhi initialize nahi hua. Page refresh karke login karo.');
+ };
+
+ window.saveTask=async function(){
+  const out=byId('adminMessage');
+  try{
+   adminReady();
+   const title=byId('taskTitle').value.trim(),description=byId('taskDescription').value.trim();
+   const rewardRaw=byId('taskReward').value,rewardCoins=Number(rewardRaw),type=byId('taskType').value,link=byId('taskLink').value.trim();
+   if(!title||rewardRaw===''||!Number.isFinite(rewardCoins)||rewardCoins<0){setMsg('adminMessage','Task title aur valid reward coins enter karo.');return}
+   if(link&&!safeLink(link)){setMsg('adminMessage','Task link valid http/https URL hona chahiye.');return}
+   setMsg('adminMessage','Mission task save ho raha hai...');
+   await db.collection('tasks').add({title,description,rewardCoins,type,link,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid});
+   ['taskTitle','taskDescription','taskReward','taskLink'].forEach(id=>{const n=byId(id);if(n)n.value=''});
+   setMsg('adminMessage','Mission task successfully add ho gaya.');
+   await Promise.all([window.loadAdminTasks(),window.loadTasks()]);
+  }catch(e){setMsg('adminMessage','Task save nahi hua: '+errText(e))}
+ };
+ window.removeTask=async function(id){
+  if(!id)return;
+  try{adminReady();if(!confirm('Is mission task ko permanently delete karein?'))return;
+   await db.collection('tasks').doc(id).delete();
+   setMsg('adminMessage','Mission task delete ho gaya.');
+   await Promise.all([window.loadAdminTasks(),window.loadTasks()]);
+  }catch(e){setMsg('adminMessage','Task delete nahi hua: '+errText(e));alert('Task delete nahi hua: '+errText(e))}
+ };
+ window.loadAdminTasks=async function(){
+  const list=byId('adminTaskList');if(!list)return;
+  try{adminReady();list.textContent='Mission tasks load ho rahe hain...';
+   const snap=await db.collection('tasks').get();list.innerHTML='';
+   if(snap.empty){list.textContent='Abhi koi mission task nahi hai.';return}
+   snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(doc=>list.append(taskElement(doc,true)));
+  }catch(e){list.textContent='Mission tasks load nahi hue: '+errText(e)}
+ };
+
+ window.addTournament=async function(){
+  try{adminReady();const val=id=>byId(id).value.trim();
+   const title=val('newTournamentTitle'),game=val('newTournamentGame'),mode=val('newTournamentMode'),map=val('newTournamentMap'),date=val('newTournamentDate'),time=val('newTournamentTime'),slots=Number(val('newTournamentSlots')),prize=val('newTournamentPrize'),image=val('newTournamentImage'),perKill=val('newTournamentPerKill'),rules=val('newTournamentRules');
+   if(image&&!safeLink(image)){alert('Banner image ke liye valid http/https URL enter karo.');return}
+   if(!title||!date||!time||!Number.isInteger(slots)||slots<1){alert('Tournament name, date, time aur valid slots bharo.');return}
+   if(tournamentStart({date,time})<=new Date()){alert('Tournament date aur time future ka hona chahiye.');return}
+   const button=document.querySelector('#admin button[onclick="addTournament()"]');if(button)button.disabled=true;
+   try{await db.collection('tournaments').add({title,game,mode,map,date,time,slots,confirmed:0,prize,image,perKill,rules,region:'India',active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid});}
+   finally{if(button)button.disabled=false}
+   ['Title','Map','Date','Time','Slots','Prize','Image','PerKill','Rules'].forEach(k=>{const n=byId('newTournament'+k);if(n)n.value=''});
+   alert('Tournament successfully publish ho gaya.');await Promise.all([window.loadTournamentAdmin(),window.loadTournamentItems()]);
+  }catch(e){alert('Tournament publish nahi hua: '+errText(e))}
+ };
+ window.loadTournamentAdmin=async function(){
+  const list=byId('tournamentAdminList');if(!list)return;
+  try{adminReady();list.textContent='All tournaments load ho rahe hain...';
+   const snap=await db.collection('tournaments').get();list.innerHTML='';
+   if(snap.empty){list.textContent='Abhi koi tournament nahi hai.';return}
+   const docs=snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
+   for(const doc of docs){
+    const d=doc.data();let room={};
+    try{const rs=await db.collection('tournamentRooms').doc(doc.id).get();if(rs.exists)room=rs.data()||{}}catch(e){}
+    const row=el('div','item-line');row.append(el('b','',d.title||'Tournament'));
+    row.append(el('p','small-muted',(d.game||'Game')+' • '+(d.mode||'Solo')+' • '+(d.date||'Date TBA')+' '+(d.time||'')+' • '+(d.active===false?'CLOSED':'ACTIVE')));
+    const rid=el('input');rid.placeholder='Room ID';rid.value=room.roomId||'';
+    const pass=el('input');pass.placeholder='Room password';pass.value=room.password||'';
+    const save=el('button','','Save room details');save.onclick=async()=>{try{adminReady();await db.collection('tournamentRooms').doc(doc.id).set({roomId:rid.value.trim(),password:pass.value.trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});alert('Room details save ho gaye.')}catch(e){alert('Room details save nahi hue: '+errText(e))}};
+    const toggle=el('button',d.active===false?'secondary':'danger',d.active===false?'Reopen':'Close');toggle.onclick=async()=>{try{adminReady();await doc.ref.update({active:d.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await Promise.all([window.loadTournamentAdmin(),window.loadTournamentItems()])}catch(e){alert('Tournament status update nahi hua: '+errText(e))}};
+    const del=el('button','danger','Delete permanently');del.onclick=async()=>{try{adminReady();if(!confirm('Tournament permanently delete karein? Existing entries/history reh sakti hain.'))return;await doc.ref.delete();await db.collection('tournamentRooms').doc(doc.id).delete().catch(()=>{});await Promise.all([window.loadTournamentAdmin(),window.loadTournamentItems()]);alert('Tournament delete ho gaya.')}catch(e){alert('Tournament delete nahi hua: '+errText(e))}};
+    const actions=el('div','row-actions');actions.append(save,toggle,del);row.append(rid,pass,actions);list.append(row);
+   }
+  }catch(e){list.textContent='Tournament admin list load nahi hui: '+errText(e)}
+ };
+
+ window.savePromotion=async function(){
+  const msg=byId('evPromoAdminMessage');
+  try{adminReady();const val=id=>byId(id).value.trim();
+   const platform=val('evPromoPlatform'),title=val('evPromoTitle'),handle=val('evPromoHandle'),url=val('evPromoUrl'),avatar=val('evPromoAvatar'),description=val('evPromoDescription'),metric1=val('evPromoMetric1'),metric2=val('evPromoMetric2'),metric3=val('evPromoMetric3');
+   if(!title||!url||!safeLink(url)){setMsg('evPromoAdminMessage','Profile name aur valid http/https link zaroori hai.');return}
+   if(avatar&&!safeLink(avatar)){setMsg('evPromoAdminMessage','Profile photo URL valid http/https hona chahiye.');return}
+   setMsg('evPromoAdminMessage','Promotion save ho rahi hai...');
+   const data={platform,title,handle,url,avatar,description,metric1,metric2,metric3,active:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+   if(evEditingPromotionId)await db.collection('promotions').doc(evEditingPromotionId).update(data);
+   else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();data.createdBy=auth.currentUser.uid;await db.collection('promotions').add(data)}
+   evEditingPromotionId='';['evPromoTitle','evPromoHandle','evPromoUrl','evPromoAvatar','evPromoDescription','evPromoMetric1','evPromoMetric2','evPromoMetric3'].forEach(id=>{byId(id).value=''});byId('evPromoPlatform').value='instagram';
+   setMsg('evPromoAdminMessage','Promotion successfully publish/update ho gayi.');await Promise.all([window.loadPromotionAdmin(),window.loadPromotions()]);
+  }catch(e){setMsg('evPromoAdminMessage','Promotion save nahi hui: '+errText(e))}
+ };
+ window.loadPromotionAdmin=async function(){
+  const list=byId('evPromoAdminList');if(!list)return;
+  try{adminReady();list.textContent='All promotions load ho rahi hain...';const snap=await db.collection('promotions').get();list.innerHTML='';
+   if(snap.empty){list.textContent='Abhi koi promotion add nahi hai.';return}
+   snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(doc=>{
+    const d=doc.data(),row=el('div','ev-promo-admin-row');row.append(el('b','',evPromoPlatformName(d.platform)+' · '+(d.title||'Promotion')),el('p','',((d.handle||'')+' · '+(d.active===false?'Disabled':'Active'))));
+    const edit=el('button','secondary','Edit');edit.onclick=()=>{evEditingPromotionId=doc.id;byId('evPromoPlatform').value=d.platform||'instagram';byId('evPromoTitle').value=d.title||'';byId('evPromoHandle').value=d.handle||'';byId('evPromoUrl').value=d.url||'';byId('evPromoAvatar').value=d.avatar||'';byId('evPromoDescription').value=d.description||'';byId('evPromoMetric1').value=d.metric1||'';byId('evPromoMetric2').value=d.metric2||'';byId('evPromoMetric3').value=d.metric3||'';setMsg('evPromoAdminMessage','Editing: '+(d.title||'Promotion'));byId('evPromoTitle').scrollIntoView({behavior:'smooth',block:'center'})};
+    const toggle=el('button',d.active===false?'secondary':'danger',d.active===false?'Enable':'Disable');toggle.onclick=async()=>{try{adminReady();await doc.ref.update({active:d.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await Promise.all([window.loadPromotionAdmin(),window.loadPromotions()])}catch(e){alert('Promotion status update nahi hui: '+errText(e))}};
+    const del=el('button','danger','Delete permanently');del.onclick=async()=>{try{adminReady();if(!confirm('Promotion permanently delete karein?'))return;await doc.ref.delete();if(evEditingPromotionId===doc.id)evEditingPromotionId='';await Promise.all([window.loadPromotionAdmin(),window.loadPromotions()]);alert('Promotion delete ho gayi.')}catch(e){alert('Promotion delete nahi hui: '+errText(e))}};
+    const actions=el('div','row-actions');actions.append(edit,toggle,del);row.append(actions);list.append(row);
+   });
+  }catch(e){list.textContent='Promotion admin list load nahi hui: '+errText(e)}
+ };
+})();
+
+</script>
+
+
+<script id="earnved-admin-dashboard-enhancement">
+(function(){
+ 'use strict';
+ function setup(){
+  const page=document.getElementById('admin');
+  const card=page&&page.querySelector('.card');
+  if(!card||document.getElementById('evAdminHero'))return;
+  const hero=document.createElement('section');hero.id='evAdminHero';hero.innerHTML='<div class="ev-admin-kicker">EARNVED CONTROL CENTER</div><strong>Admin Dashboard</strong><p>Manage tasks, rewards, users requests, promotions and tournaments.</p><div id="evAdminIdentity">Checking admin session…</div>';
+  const h2=card.querySelector('h2');if(h2)h2.insertAdjacentElement('afterend',hero);else card.prepend(hero);
+  const tools=document.createElement('div');tools.id='evAdminTools';
+  const sections=[['Tasks','taskTitle'],['Submissions','submissionList'],['Daily rewards','dailyAdminList'],['Shop','newShopTitle'],['Promotions','evPromoPlatform'],['Tournaments','newTournamentTitle'],['Redemptions','redemptionAdminList'],['Referrals','referralAdminList'],['Entries','tournamentEntryAdminList'],['Withdrawals','withdrawalAdminList'],['Notifications','noticeTitle']];
+  sections.forEach(([label,target])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{const el=document.getElementById(target);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});};tools.append(b)});
+  hero.insertAdjacentElement('afterend',tools);
+  const refresh=document.createElement('button');refresh.type='button';refresh.id='evAdminRefresh';refresh.textContent='↻ Refresh all admin data';tools.insertAdjacentElement('afterend',refresh);
+  const identity=document.getElementById('evAdminIdentity');
+  function updateIdentity(){const uid=(typeof auth!=='undefined'&&auth&&auth.currentUser)?auth.currentUser.uid:'Not logged in';const allowed=typeof isAdmin==='function'&&isAdmin();identity.innerHTML='<b>Session:</b> '+(allowed?'Admin verified':'UID check required')+'<br><b>Current UID:</b> '+uid+'<br><span>Configured admin UID se match hona zaroori hai. Firebase Rules bhi admin writes allow karein.</span>';}
+  updateIdentity();
+  refresh.onclick=async()=>{
+   if(typeof isAdmin==='function'&&!isAdmin()){updateIdentity();alert('Admin UID match nahi hai. Firebase login aur ADMIN_UID check karo.');return;}
+   const names=['loadAdminTasks','loadSubmissions','loadDailyAdmin','loadShopAdmin','loadTournamentAdmin','loadPromotionAdmin','loadRedemptionsAdmin','loadReferralsAdmin','loadTournamentEntriesAdmin','loadWithdrawalsAdmin'];
+   refresh.disabled=true;refresh.textContent='Loading admin data…';
+   try{const results=await Promise.allSettled(names.map(n=>typeof window[n]==='function'?window[n]():Promise.resolve()));const failed=results.filter(x=>x.status==='rejected').length;refresh.textContent=failed?'Refresh complete · '+failed+' error(s)':'✓ All sections refreshed';}
+   finally{refresh.disabled=false;setTimeout(()=>{refresh.textContent='↻ Refresh all admin data'},2600);updateIdentity();}
+  };
+  // Surface the current UID and permission status each time the dashboard is opened.
+  const originalShow=window.showPage;
+  if(typeof originalShow==='function'&&!originalShow.__evAdminEnhanced){
+   const wrapped=function(id){const result=originalShow.apply(this,arguments);if(id==='admin')setTimeout(updateIdentity,100);return result};
+   wrapped.__evAdminEnhanced=true;window.showPage=wrapped;
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
+
+
+<style id="earnved-final-polish">
+/* Consistent motion and premium image-free 3D styling across every app page */
+.page{transform-origin:50% 8%;animation:evPageEnter .32s cubic-bezier(.2,.75,.25,1) both}
+@keyframes evPageEnter{from{opacity:0;transform:translate3d(0,13px,0) scale(.992);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+.page .card,.page .task,.page .game-card,.ev-task-card,.ev-promo-card,.ev-tournament-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.page .card:active,.page .task:active,.page .game-card:active,.ev-task-card:active,.ev-promo-card:active,.ev-tournament-card:active{transform:translateY(2px) scale(.995)}
+button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:active{transform:translateY(2px) scale(.985);filter:brightness(1.12)}
+#admin .ev-admin-safety{display:block}
+#admin input:focus,#admin textarea:focus,#admin select:focus{outline:2px solid #55e6b277;border-color:#55e6b2;box-shadow:0 0 0 4px #55e6b21c,inset 0 2px 6px #0005}
+#admin .item-line{overflow-wrap:anywhere}
+.ev-admin-note{padding:12px 14px;margin:12px 0;border:1px solid #e7b85b55;border-radius:14px;background:linear-gradient(135deg,#59401944,#132238);color:#f7dfac;font-size:12px;line-height:1.55}
+.ev-admin-note b{color:#ffe4a8}
+.ev-tournament-css-art{height:94px;border-radius:13px;margin:0 0 12px;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 72% 28%,#f5c16b66,transparent 22%),radial-gradient(circle at 20% 80%,#54d9c755,transparent 30%),linear-gradient(135deg,#263f61,#101a2c 65%,#453044);box-shadow:inset 0 1px #ffffff20,0 8px 18px #0005}
+.ev-tournament-css-art:before{content:"";position:absolute;width:140px;height:140px;border:1px solid #ffffff30;border-radius:50%;transform:translate(65px,12px);box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}
+.ev-tournament-css-art strong{z-index:1;font-size:22px;letter-spacing:3px;color:#f7d68d;text-shadow:0 4px 14px #000}
+@media(prefers-reduced-motion:reduce){.page,.page *{animation:none!important;transition:none!important}}
+</style>
+<script id="earnved-final-functional-fixes">
+(function(){
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+ function focusMissing(id,msg){const n=byId(id);if(n){n.setCustomValidity(msg);n.reportValidity();n.focus({preventScroll:true});n.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>n.setCustomValidity(''),2500)}else alert(msg)}
+ // Tournament form: no banner URL required; visual banner is generated entirely with CSS.
+ window.addTournament=async function(){
+  try{
+   if(typeof adminReady==='function')adminReady();
+   if(typeof isAdmin==='function'&&!isAdmin())throw new Error('Admin login verify nahi hua.');
+   const val=id=>(byId(id)?.value||'').trim();
+   const title=val('newTournamentTitle'),game=val('newTournamentGame'),mode=val('newTournamentMode'),map=val('newTournamentMap'),date=val('newTournamentDate'),time=val('newTournamentTime'),slots=Number(val('newTournamentSlots')),prize=val('newTournamentPrize'),perKill=val('newTournamentPerKill'),rules=val('newTournamentRules');
+   if(!title){focusMissing('newTournamentTitle','Tournament ka naam bharo.');return}
+   if(!date){focusMissing('newTournamentDate','Tournament ki date select karo.');return}
+   if(date<localToday()){focusMissing('newTournamentDate','Past date select nahi kar sakte.');return}
+   if(!time){focusMissing('newTournamentTime','Tournament ka time select karo.');return}
+   if(!Number.isSafeInteger(slots)||slots<1||slots>10000){focusMissing('newTournamentSlots','Slots 1 se 10000 ke beech enter karo.');return}
+   const starts=new Date(date+'T'+time+':00');
+   if(Number.isNaN(starts.getTime())||starts.getTime()<=Date.now()){focusMissing('newTournamentTime','Future ka date aur time select karo.');return}
+   const btn=document.querySelector('#admin button[onclick="addTournament()"]');if(btn){btn.disabled=true;btn.textContent='Publishing…'}
+   try{
+    await db.collection('tournaments').add({title,game,mode,map,date,time,slots,confirmed:0,prize,image:'',perKill,rules,region:'India',active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid});
+   }finally{if(btn){btn.disabled=false;btn.textContent='Publish Tournament'}}
+   ['Title','Map','Date','Time','Slots','Prize','PerKill','Rules'].forEach(k=>{const n=byId('newTournament'+k);if(n)n.value=''});
+   if(typeof evToast==='function')evToast('Tournament successfully publish ho gaya.');else alert('Tournament successfully publish ho gaya.');
+   await Promise.all([window.loadTournamentAdmin?.(),window.loadTournamentItems?.()]);
+  }catch(e){const msg=typeof errText==='function'?errText(e):(e.message||String(e));if(msg.toLowerCase().includes('permission-denied'))alert('Firebase permission denied. HTML se security rules bypass nahi ho sakte. Firebase Console mein admin UID ke liye Firestore Rules sahi karni hongi.');else alert('Tournament publish nahi hua: '+msg)}
+ };
+ // Add native required/minimum validation and explain permission failures without hiding them.
+ document.addEventListener('DOMContentLoaded',()=>{
+  const title=byId('newTournamentTitle'),date=byId('newTournamentDate'),time=byId('newTournamentTime'),slots=byId('newTournamentSlots');
+  if(title)title.required=true;if(date){date.required=true;date.min=localToday()}if(time)time.required=true;if(slots){slots.required=true;slots.min='1';slots.max='10000';slots.step='1'}
+  const admin=byId('admin');if(admin&&!byId('evAdminRulesNote')){const n=document.createElement('div');n.id='evAdminRulesNote';n.className='ev-admin-note';n.innerHTML='<b>Firebase access:</b> Agar “Missing or insufficient permissions” aaye, to issue Firestore Security Rules mein hai. App ke andar se permission ko safely remove nahi kiya ja sakta. Admin UID aur secure Rules match hone chahiye.';const card=admin.querySelector('.card');if(card)card.insertBefore(n,card.children[1]||null)}
+ });
+ // CSS-only tournament artwork for cards with no user-supplied banner.
+ const observer=new MutationObserver(()=>document.querySelectorAll('.ev-tournament-card').forEach(card=>{if(!card.querySelector('.ev-tournament-banner')&&!card.querySelector('.ev-tournament-css-art')){const art=document.createElement('div');art.className='ev-tournament-css-art';const label=document.createElement('strong');label.textContent='EARNVED ARENA';art.append(label);card.prepend(art)}}));
+ if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
+
+<style id="ev-topup-system-style">
+#evTopupBox{display:none;margin:14px 0;padding:16px;border:1px solid #4c7292;border-radius:20px;background:radial-gradient(circle at 90% 0,#2b779255,transparent 38%),linear-gradient(145deg,#182d48,#0b1423);box-shadow:0 12px 0 #070d16,0 18px 30px #0005;animation:evTopupIn .45s ease both}
+#evTopupBox h3{margin:0 0 6px;color:#fff;font-size:19px}#evTopupBox p{color:#aebfd2;font-size:12px;line-height:1.5}
+#evTopupBox label{display:block;margin:11px 0 5px;color:#d7e5f4;font-size:12px;font-weight:700}
+#evTopupBox input,#evTopupBox select{width:100%;min-height:46px;border:1px solid #48617e;border-radius:11px;background:#0c192a;color:#fff;padding:10px}
+#evTopupBox button{width:100%;margin-top:13px;min-height:47px;border:0;border-radius:12px;background:linear-gradient(100deg,#45d6b1,#80e6ca);color:#06221d;font-weight:900}
+#evTopupMessage{margin-top:10px;padding:10px;border-radius:10px;background:#ffffff0b;color:#d5e8f5;font-size:12px;white-space:pre-wrap}
+@keyframes evTopupIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#evTopupBox{animation:none}}
+</style>
+<script id="ev-topup-system">
+(function(){
+ 'use strict';
+ // Provider credentials/API keys MUST stay on a trusted server (Firebase Cloud Functions), never in this HTML.
+ const PROVIDER_FUNCTION='placeTopupOrder';
+ const packages={BGMI:[{label:'60 UC',sku:'bgmi_60'},{label:'325 UC',sku:'bgmi_325'},{label:'660 UC',sku:'bgmi_660'},{label:'1800 UC',sku:'bgmi_1800'},{label:'3850 UC',sku:'bgmi_3850'},{label:'8100 UC',sku:'bgmi_8100'}], 'Free Fire':[ {label:'100 Diamonds',sku:'ff_100'},{label:'310 Diamonds',sku:'ff_310'},{label:'520 Diamonds',sku:'ff_520'},{label:'1060 Diamonds',sku:'ff_1060'},{label:'2180 Diamonds',sku:'ff_2180'},{label:'5600 Diamonds',sku:'ff_5600'}]};
+ const byId=id=>document.getElementById(id);
+ function install(){const root=byId('earnved-shop');if(!root||byId('evTopupBox'))return;
+  const box=document.createElement('section');box.id='evTopupBox';box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>🎮 Game Top-up</h3><button id="evTopupClose" type="button" style="width:auto;margin:0;padding:7px 11px;background:#263b56;color:#fff">Close ✕</button></div><p>BGMI UC aur Free Fire Diamonds. UID carefully enter karo. Username verification supplier API support milne par enable hogi.</p><label for="evTopupGame">Game</label><select id="evTopupGame"><option>BGMI</option><option>Free Fire</option></select><label for="evTopupPackage">Package</label><select id="evTopupPackage"></select><label for="evTopupUid">Player UID</label><input id="evTopupUid" inputmode="numeric" maxlength="30" placeholder="Apna Player UID enter karo"><label for="evTopupNick">In-game username (optional)</label><input id="evTopupNick" maxlength="40" placeholder="Username (agar pata ho)"><button id="evTopupSubmit" type="button">Continue to order</button><div id="evTopupMessage">Supplier API abhi connect nahi hai. Order request save ho sakti hai, lekin top-up deliver/auto-approve nahi hoga.</div>';
+  const banner=byId('ev-shop-banner');banner?banner.insertAdjacentElement('afterend',box):root.prepend(box);
+  const game=byId('evTopupGame'),pkg=byId('evTopupPackage');byId('evTopupClose').addEventListener('click',()=>{box.style.display='none'});function fill(){pkg.innerHTML=packages[game.value].map(x=>'<option value="'+x.sku+'">'+x.label+'</option>').join('')}game.addEventListener('change',fill);fill();
+  byId('evTopupSubmit').addEventListener('click',placeOrder);
+ }
+ async function placeOrder(){const msg=byId('evTopupMessage'),btn=byId('evTopupSubmit');if(!window.auth||!auth.currentUser){msg.textContent='Pehle EARNVED mein login karo.';return}const game=byId('evTopupGame').value,sku=byId('evTopupPackage').value,uid=byId('evTopupUid').value.trim(),nickname=byId('evTopupNick').value.trim();if(!/^[0-9]{5,30}$/.test(uid)){msg.textContent='Valid numeric Player UID enter karo.';return}btn.disabled=true;btn.textContent='Submitting...';
+  try{const record={userId:auth.currentUser.uid,userEmail:auth.currentUser.email||'',game,sku,playerUid:uid,playerNickname:nickname,status:'AwaitingSupplier',provider:'Flow1st',providerOrderId:null,deliveryStatus:'NotSubmitted',createdAt:firebase.firestore.FieldValue.serverTimestamp(),note:'Supplier API credentials/integration pending. No coins deducted.'};
+   // Cloud Function is optional until provider contract/API credentials are approved.
+   let result=null;try{if(window.db&&firebase.functions){const fn=firebase.app().functions().httpsCallable(PROVIDER_FUNCTION);result=await fn({game,sku,playerUid:uid,playerNickname:nickname});}}catch(callErr){if(!String(callErr.code||'').includes('not-found')&&!String(callErr.message||'').toLowerCase().includes('not found'))throw callErr}
+   if(result&&result.data&&result.data.accepted){record.status=result.data.status||'Processing';record.providerOrderId=result.data.orderId||null;record.deliveryStatus='Processing'}
+   const ref=await db.collection('topupOrders').add(record);msg.textContent='Order request saved: '+ref.id+'\nStatus: '+record.status+'\nCoins deduct nahi hue. Supplier API connect/confirm hone ke baad hi payment aur delivery process hogi.';byId('evTopupUid').value='';byId('evTopupNick').value='';
+  }catch(e){msg.textContent='Order save nahi hua: '+(e.message||e)+'\nFirebase Rules mein topupOrders create permission check karo.'}
+  finally{btn.disabled=false;btn.textContent='Continue to order'}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
+})();
+</script>
+
+</body>
+</html>
